@@ -56,16 +56,17 @@ struct _WidgetStore {
   GObject parent;
   GCancellable *cancel;
   gboolean stopped, agenda_busy, agenda_pending, media_busy, media_pending;
-  guint clock_timer, hardware_timer, agenda_debounce;
+  guint clock_timer, hardware_timer, media_timer, agenda_debounce;
   GFileMonitor *agenda_monitor;
   GPtrArray *events;
   guint64 cpu_total, cpu_idle;
   double cpu, memory, disk, battery;
   char *machine, *platform, *memory_text, *battery_text;
-  char *player, *track, *artist, *art;
+  char *player, *track, *artist, *art, *track_id;
+  gint64 position_us, length_us, position_time;
   gboolean playing, remote_media, can_play, can_pause, can_next, can_previous;
   GDBusConnection *bus;
-  guint media_subscription, owner_subscription;
+  guint media_subscription, owner_subscription, seek_subscription;
   GSubprocess *spectrum_process;
   GDataInputStream *spectrum_stream;
   double bars[WIDGET_BARS];
@@ -82,6 +83,7 @@ void widget_agenda_request(WidgetStore *store);
 void widget_media_start(WidgetStore *store);
 void widget_media_refresh(WidgetStore *store);
 void widget_media_control(WidgetStore *store, const char *method);
+void widget_media_seek(WidgetStore *store, double fraction);
 void widget_spectrum_start(WidgetStore *store);
 void widget_spectrum_parse(WidgetStore *store, const char *line);
 
@@ -118,6 +120,9 @@ GtkWidget *widget_clock_new(WidgetStore *store);
 GtkWidget *widget_system_new(WidgetStore *store);
 GtkWidget *widget_agenda_new(WidgetStore *store);
 GtkWidget *widget_spectrum_new(WidgetStore *store);
+GtkWidget *widget_media_backdrop_new(WidgetStore *store);
 GtkWidget *widget_media_new(WidgetStore *store);
+void widget_draw_coloros_bar(GtkWidget *area, cairo_t *cr, int width,
+                             int height, double fraction, double pulse);
 void widget_open_menu(const char *page);
 void widget_label(GtkWidget *label, const char *text);

@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "motion.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -71,13 +72,27 @@ static void reset_visible_scroll(MenuApp *app) {
 }
 
 static gboolean reset_visible_scroll_idle(gpointer data) {
-    reset_visible_scroll(data);
+    MenuApp *app = data;
+    app->scroll_source = 0;
+    if (!app->closing && !app->closing_animation) reset_visible_scroll(app);
     return G_SOURCE_REMOVE;
 }
 
-static void show_page(MenuApp *app, const char *page) {
+static void show_page(MenuApp *app, const char *page, int direction) {
+    gboolean animate = app->current_page && app->content_motion &&
+        gtk_widget_get_mapped(app->content_motion) &&
+        g_strcmp0(app->current_page, page) != 0 && !app->closing_animation;
+    if (animate) {
+        if (app->header_motion) anto_motion_capture(app->header_motion);
+        anto_motion_capture(app->content_motion);
+    }
+    if (app->scroll_source) {
+        g_source_remove(app->scroll_source);
+        app->scroll_source = 0;
+    }
+    g_autofree char *next_page = g_strdup(page && *page ? page : "apps");
     g_free(app->current_page);
-    app->current_page = g_strdup(page && *page ? page : "apps");
+    app->current_page = g_steal_pointer(&next_page);
     page_lookup(app->current_page)(app);
     if (app->layout == MENU_LAYOUT_GRID) {
         GtkFlowBoxChild *first = gtk_flow_box_get_child_at_index(GTK_FLOW_BOX(app->grid), 0);
@@ -95,24 +110,29 @@ static void show_page(MenuApp *app, const char *page) {
      * monitor arranger, Bluetooth hero).  Restore the top after allocation so
      * every page consistently opens at its real beginning. */
     reset_visible_scroll(app);
-    g_idle_add(reset_visible_scroll_idle, app);
+    app->scroll_source = g_idle_add(reset_visible_scroll_idle, app);
+    if (animate) {
+        if (app->header_motion) anto_motion_reveal(app->header_motion, direction);
+        anto_motion_reveal(app->content_motion, direction);
+    }
 }
 
 void menu_open(MenuApp *app, const char *page) {
-    if (!app || !page || !*page) return;
+    if (!app || !page || !*page || app->closing || app->closing_animation) return;
     if (app->current_page && g_strcmp0(app->current_page, page) != 0)
         g_ptr_array_add(app->history, g_strdup(app->current_page));
-    show_page(app, page);
+    show_page(app, page, 1);
 }
 
 void menu_back(MenuApp *app) {
+    if (app && (app->closing || app->closing_animation)) return;
     if (!app || !app->history || app->history->len == 0) {
         menu_close(app);
         return;
     }
     guint index = app->history->len - 1;
     char *page = g_ptr_array_steal_index(app->history, index);
-    show_page(app, page);
+    show_page(app, page, -1);
     g_free(page);
 }
 

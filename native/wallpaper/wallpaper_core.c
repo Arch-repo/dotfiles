@@ -36,6 +36,15 @@ typedef struct {
 } Color;
 
 typedef struct {
+    double l;
+    double a;
+    double b;
+} Oklab;
+
+static Oklab rgb_to_oklab(int r, int g, int b);
+static void oklab_to_rgb(Oklab color, int *r, int *g, int *b);
+
+typedef struct {
     Color background;
     Color surface;
     Color select;
@@ -50,6 +59,8 @@ typedef struct {
     Color pink;
     Color purple;
     Color gray;
+    Color blue;
+    Color cyan;
     Color base;
     Color base_alt;
     Color titlebar;
@@ -1591,7 +1602,7 @@ static int extract_vibrant_rgb(const char *src, int *out_r, int *out_g, int *out
         return 0;
     }
     snprintf(cmd, sizeof(cmd),
-             "magick %s -auto-orient -alpha off -resize '320x320^' -gravity center -extent '320x320' "
+             "magick %s -auto-orient -alpha off -resize '256x256>' "
              "-colorspace sRGB +dither -colors 32 -depth 8 -format %%c histogram:info:-",
              qsrc);
     free(qsrc);
@@ -1699,19 +1710,9 @@ static double mix(double a, double b, double ratio) {
     return a * (1.0 - ratio) + b * ratio;
 }
 
-static double max3(double a, double b, double c) {
-    double m = a > b ? a : b;
-    return m > c ? m : c;
-}
-
-static double min3(double a, double b, double c) {
-    double m = a < b ? a : b;
-    return m < c ? m : c;
-}
-
 static double linear_rgb(double v) {
     v /= 255.0;
-    return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+    return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
 }
 
 static double luminance(double r, double g, double b) {
@@ -1743,8 +1744,6 @@ static void generate_palette(int r, int g, int b, int ar_in, int ag_in, int ab_i
     double ar = ar_in;
     double ag = ag_in;
     double ab = ab_in;
-    double accent_chroma;
-    double accent_brightness;
     double bg_r, bg_g, bg_b;
     double accent_r, accent_g, accent_b;
     double surface_r, surface_g, surface_b;
@@ -1757,45 +1756,36 @@ static void generate_palette(int r, int g, int b, int ar_in, int ag_in, int ab_i
 
     memset(p, 0, sizeof(*p));
 
-    accent_chroma = max3(ar, ag, ab) - min3(ar, ag, ab);
-    if (accent_chroma < 24.0) {
-        ar = clamp_channel(r * 0.28 + 120 * 0.72);
-        ag = clamp_channel(g * 0.28 + 168 * 0.72);
-        ab = clamp_channel(b * 0.28 + 228 * 0.72);
+    /* Stable perceived brightness/chroma, retaining the wallpaper hue.
+     * RGB mixing alone turns dark or saturated samples into muddy accents. */
+    Oklab seed = rgb_to_oklab(ar_in, ag_in, ab_in);
+    double chroma = hypot(seed.a, seed.b);
+    if (chroma < 0.025) {
+        seed = rgb_to_oklab(137, 180, 250);
+        chroma = hypot(seed.a, seed.b);
     }
+    double target_chroma = CLAMP(chroma, 0.08, 0.15);
+    seed.l = 0.76;
+    seed.a *= target_chroma / chroma;
+    seed.b *= target_chroma / chroma;
+    int rr, gg, bb;
+    oklab_to_rgb(seed, &rr, &gg, &bb);
+    accent_r = ar = rr;
+    accent_g = ag = gg;
+    accent_b = ab = bb;
 
-    accent_brightness = color_brightness(ar, ag, ab);
-    if (accent_brightness < 92.0) {
-        ar = mix(ar, 255, 0.40);
-        ag = mix(ag, 255, 0.40);
-        ab = mix(ab, 255, 0.40);
-    } else if (accent_brightness > 205.0) {
-        ar = mix(ar, 0, 0.18);
-        ag = mix(ag, 0, 0.18);
-        ab = mix(ab, 0, 0.18);
-    } else {
-        ar = mix(ar, 255, 0.10);
-        ag = mix(ag, 255, 0.10);
-        ab = mix(ab, 255, 0.10);
+    Oklab neutral = rgb_to_oklab(r, g, b);
+    chroma = hypot(neutral.a, neutral.b);
+    neutral.l = CLAMP(0.19 + neutral.l * 0.07, 0.20, 0.26);
+    if (chroma > 0) {
+        double tint = MIN(chroma * 0.25, 0.025) / chroma;
+        neutral.a *= tint;
+        neutral.b *= tint;
     }
-
-    bg_r = clamp_channel(r * 0.26 + ar * 0.07 + 8);
-    bg_g = clamp_channel(g * 0.26 + ag * 0.07 + 8);
-    bg_b = clamp_channel(b * 0.26 + ab * 0.07 + 8);
-
-    if (color_brightness(bg_r, bg_g, bg_b) > 112.0) {
-        bg_r = mix(bg_r, 0, 0.18);
-        bg_g = mix(bg_g, 0, 0.18);
-        bg_b = mix(bg_b, 0, 0.18);
-    } else if (color_brightness(bg_r, bg_g, bg_b) < 20.0) {
-        bg_r = mix(bg_r, 255, 0.06);
-        bg_g = mix(bg_g, 255, 0.06);
-        bg_b = mix(bg_b, 255, 0.06);
-    }
-
-    accent_r = clamp_channel(ar);
-    accent_g = clamp_channel(ag);
-    accent_b = clamp_channel(ab);
+    oklab_to_rgb(neutral, &rr, &gg, &bb);
+    bg_r = rr;
+    bg_g = gg;
+    bg_b = bb;
 
     surface_r = clamp_channel(bg_r * 0.68 + r * 0.14 + accent_r * 0.08 + 255 * 0.10);
     surface_g = clamp_channel(bg_g * 0.68 + g * 0.14 + accent_g * 0.08 + 255 * 0.10);
@@ -1843,6 +1833,18 @@ static void generate_palette(int r, int g, int b, int ar_in, int ag_in, int ab_i
     set_color(&p->pink, ar * 0.15 + 245 * 0.85, ag * 0.15 + 194 * 0.85, ab * 0.15 + 231 * 0.85);
     set_color(&p->purple, ar * 0.15 + 203 * 0.85, ag * 0.12 + 166 * 0.88, ab * 0.15 + 247 * 0.85);
     set_color(&p->gray, r * 0.20 + 108 * 0.80, g * 0.20 + 112 * 0.80, b * 0.20 + 134 * 0.80);
+    /* ANSI meanings remain recognizable even when the accent is orange/red. */
+    set_color(&p->blue, ar * 0.08 + 137 * 0.92, ag * 0.08 + 180 * 0.92, ab * 0.08 + 250 * 0.92);
+    set_color(&p->cyan, ar * 0.08 + 148 * 0.92, ag * 0.08 + 226 * 0.92, ab * 0.08 + 213 * 0.92);
+    Color *readable[] = {&p->muted, &p->gray, &p->red, &p->orange,
+        &p->yellow, &p->green, &p->pink, &p->purple, &p->blue, &p->cyan};
+    for (size_t i = 0; i < G_N_ELEMENTS(readable); i++) {
+        Color *color = readable[i];
+        while (contrast_ratio(luminance(color->r, color->g, color->b), bg_luma) < 4.5) {
+            set_color(color, MIN(color->r + 1, 255), MIN(color->g + 1, 255), MIN(color->b + 1, 255));
+        }
+    }
+
 
     rofi_rgba(&p->background, 62, p->panel_bg, sizeof(p->panel_bg));
     rofi_rgba(&p->background, 78, p->panel_bg_hover, sizeof(p->panel_bg_hover));
@@ -1925,15 +1927,15 @@ static void write_color_files(const Paths *paths, const Palette *p, const char *
                     "@define-color orange     %s;\n"
                     "@define-color yellow     %s;\n"
                     "@define-color green      %s;\n"
-                    "@define-color blue       @accent;\n"
-                    "@define-color cyan       @muted;\n"
+                    "@define-color blue       %s;\n"
+                    "@define-color cyan       %s;\n"
                     "@define-color gray       %s;\n",
                     p->background.hex, p->surface.hex, p->base.hex, p->base_alt.hex, p->titlebar.hex,
                     p->titlebar_backdrop.hex, p->popover.hex, p->foreground.hex, p->muted.hex, p->select.hex,
                     p->accent.hex, p->selected_fg.hex, p->border.hex, css_panel_bg, css_panel_bg_hover,
                     css_overlay_bg, css_item_bg, css_item_bg_hover, css_item_bg_active, css_accent_soft,
                     css_accent_strong, css_border_soft, css_border_medium, css_shadow_soft, css_shadow_medium,
-                    p->pink.hex, p->purple.hex, p->red.hex, p->orange.hex, p->yellow.hex, p->green.hex, p->gray.hex);
+                    p->pink.hex, p->purple.hex, p->red.hex, p->orange.hex, p->yellow.hex, p->green.hex, p->blue.hex, p->cyan.hex, p->gray.hex);
 
     write_text_file(colors_rasi,
                     "* {\n"
@@ -1973,8 +1975,8 @@ static void write_color_files(const Paths *paths, const Palette *p, const char *
                     "    orange: %s;\n"
                     "    yellow: %s;\n"
                     "    green: %s;\n"
-                    "    blue: @accent;\n"
-                    "    cyan: @muted;\n"
+                    "    blue: %s;\n"
+                    "    cyan: %s;\n"
                     "    gray: %s;\n\n"
                     "    active-background: @select;\n"
                     "    urgent-background: @red;\n"
@@ -1990,7 +1992,7 @@ static void write_color_files(const Paths *paths, const Palette *p, const char *
                     p->border_soft, p->border_medium, p->shadow_soft, p->shadow_medium, p->background_alpha,
                     p->surface_alpha, p->foreground.hex, p->muted.hex, p->select.hex, p->select_alpha,
                     p->accent.hex, p->selected_fg.hex, p->accent_alpha, p->border.hex, p->border_alpha,
-                    p->pink.hex, p->purple.hex, p->red.hex, p->orange.hex, p->yellow.hex, p->green.hex, p->gray.hex);
+                    p->pink.hex, p->purple.hex, p->red.hex, p->orange.hex, p->yellow.hex, p->green.hex, p->blue.hex, p->cyan.hex, p->gray.hex);
 
     write_text_file(colors_sh,
                     "# Generated by wallpaper_core.c\n"
@@ -2117,10 +2119,10 @@ static void write_terminal_theme(const Paths *paths, const Palette *p) {
                     "selection-background = %s\n"
                     "selection-foreground = %s\n",
                     time_buf, hex_no_hash(&p->background), hex_no_hash(&p->red), hex_no_hash(&p->green),
-                    hex_no_hash(&p->yellow), hex_no_hash(&p->accent), hex_no_hash(&p->pink),
-                    hex_no_hash(&p->muted), hex_no_hash(&p->foreground), hex_no_hash(&p->gray),
+                    hex_no_hash(&p->yellow), hex_no_hash(&p->blue), hex_no_hash(&p->pink),
+                    hex_no_hash(&p->cyan), hex_no_hash(&p->foreground), hex_no_hash(&p->gray),
                     hex_no_hash(&p->red), hex_no_hash(&p->green), hex_no_hash(&p->yellow),
-                    hex_no_hash(&p->accent), hex_no_hash(&p->purple), hex_no_hash(&p->muted),
+                    hex_no_hash(&p->blue), hex_no_hash(&p->purple), hex_no_hash(&p->cyan),
                     hex_no_hash(&p->background), hex_no_hash(&p->foreground), hex_no_hash(&p->accent),
                     hex_no_hash(&p->background), hex_no_hash(&p->select), hex_no_hash(&p->foreground));
 }
@@ -2183,11 +2185,6 @@ static void write_palette_map(const Paths *paths, const Palette *p, const char *
                     paths->boot_login_state);
 }
 
-typedef struct {
-    double l;
-    double a;
-    double b;
-} Oklab;
 
 static double srgb_unit_to_linear(double value) {
     return value <= 0.04045 ? value / 12.92
@@ -2764,6 +2761,8 @@ static void write_module_env(const Paths *paths, const Palette *p, const Canvas 
     fprint_shell_var(f, "green", p->green.hex);
     fprint_shell_var(f, "pink", p->pink.hex);
     fprint_shell_var(f, "purple", p->purple.hex);
+    fprint_shell_var(f, "blue", p->blue.hex);
+    fprint_shell_var(f, "cyan", p->cyan.hex);
     fprint_shell_var(f, "gray", p->gray.hex);
     fprint_shell_var(f, "base", p->base.hex);
     fprint_shell_var(f, "base_alt", p->base_alt.hex);
@@ -3639,6 +3638,8 @@ static const char *palette_token_hex(const Palette *p, const char *token) {
     if (strcmp(token, "pink") == 0) return p->pink.hex;
     if (strcmp(token, "purple") == 0) return p->purple.hex;
     if (strcmp(token, "gray") == 0) return p->gray.hex;
+    if (strcmp(token, "blue") == 0) return p->blue.hex;
+    if (strcmp(token, "cyan") == 0) return p->cyan.hex;
     return p->accent.hex;
 }
 
@@ -3832,6 +3833,8 @@ static void fprint_palette_values(FILE *stream, const Palette *palette) {
     fprint_shell_var(stream, "green", palette->green.hex);
     fprint_shell_var(stream, "pink", palette->pink.hex);
     fprint_shell_var(stream, "purple", palette->purple.hex);
+    fprint_shell_var(stream, "blue", palette->blue.hex);
+    fprint_shell_var(stream, "cyan", palette->cyan.hex);
     fprint_shell_var(stream, "gray", palette->gray.hex);
     fprint_shell_var(stream, "base", palette->base.hex);
     fprint_shell_var(stream, "base_alt", palette->base_alt.hex);

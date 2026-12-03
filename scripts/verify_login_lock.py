@@ -2,6 +2,7 @@
 """Render the real greeter/locker in a private nested compositor, never the session."""
 from datetime import datetime
 from pathlib import Path
+from hyprland_test_config import nested_config
 import json
 import os
 import shutil
@@ -21,7 +22,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='anto-auth-wayland-') as temporary:
         folder=Path(temporary);saved=folder/'environment.json';save=folder/'save.py'
         save.write_text('import os,json,pathlib\npathlib.Path('+repr(str(saved))+').write_text(json.dumps({k:os.environ.get(k,"") for k in ["WAYLAND_DISPLAY","HYPRLAND_INSTANCE_SIGNATURE","DBUS_SESSION_BUS_ADDRESS"]}))\n')
-        config=folder/'hyprland.conf';config.write_text('monitor = , 1280x800, 0x0, 1\nanimations {\n enabled = false\n}\ngeneral {\n border_size = 0\n}\n'+f'exec-once = python3 {save}\n')
+        config=folder/'hyprland.lua';config.write_text(nested_config(save, windows=False, glass=False))
         log=(folder/'compositor.log').open('w');child_log=(folder/'auth.log').open('w')
         compositor=greeter=locker=None
         run('hyprctl','dispatch','workspace',workspace)

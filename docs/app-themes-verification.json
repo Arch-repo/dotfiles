@@ -1,7 +1,7 @@
 {
   "vscode": {
     "passed": true,
-    "vscode": "1.140.0",
+    "vscode": "1.148.0",
     "activated": true,
     "commands": true,
     "modernThemeSelected": true,
@@ -18,22 +18,6 @@
     "liveUpdate": true,
     "updatedAccent": "#66aacc",
     "passed": true,
-    "version": "1.13.7-2"
-  },
-  "installation": {
-    "vscodeExtension": "0.2.0",
-    "obsidianTheme": "1.0.0",
-    "registeredVaults": 1,
-    "pinnedResourcesVerified": true,
-    "hyprlandConfigValid": true,
-    "nativeArtifactsMatchBuild": true,
-    "gtkThemeSelected": true,
-    "gtkWidgetBaseInstalled": true,
-    "qt5AndQt6PalettesSelected": true,
-    "qtQuickPaletteInstalled": true,
-    "toolkitAccentMatchesShell": true,
-    "qtQuickStyleInstalled": true,
-    "qtSharedControlPrimitivesInstalled": true,
-    "nemoThemeOverrideRemoved": true
+    "version": "1.15.1-1"
   }
 }

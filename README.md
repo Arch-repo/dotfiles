@@ -4,6 +4,24 @@ Desktop Hyprland con menu nativi C17/C++20, GTK4 e gtk4-layer-shell. Menu e gall
 
 ## Struttura
 
+Hyprland 0.57 carica `.config/hypr/hyprland.lua` e i moduli in
+`.config/hypr/lua/`. I precedenti `hyprland.conf` e `conf/` restano come
+riferimento della migrazione; per nuove modifiche si usano i moduli Lua.
+`lua/programs.lua` seleziona terminale, gestore file e browser.
+
+I servizi C continuano a scrivere monitor, workspace e palette sotto
+`~/.config/anto426-local/hypr/`: `lua/runtime.lua` li legge come dati condivisi
+tramite le API Lua. Lo stesso modulo adatta i comandi del menu attraverso
+`~/.local/bin/hyprctl`; query e dispatcher Lua espliciti passano direttamente a
+`/usr/bin/hyprctl`. L'avvio importa l'ambiente della sessione, incluso `PATH`,
+prima di avviare i servizi utente. Hyprlock mantiene il proprio formato `.conf`.
+HyprGlass e gli header del compositor devono corrispondere alla revisione
+fissata in `resources.lock.json`; `scripts/glass.py` controlla questa corrispondenza
+e conserva le dipendenze in cache distinte per revisione.
+
+`python3 support/tests/hyprland_lua_fixture.py` verifica parsing, dati generati
+e argomenti CLI senza modificare il desktop.
+
 | Percorso | Responsabilità |
 | --- | --- |
 | `native/menu` | Navigazione, componenti comuni e pagine GTK4 in C |

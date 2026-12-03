@@ -83,5 +83,5 @@ void menu_set_footer(MenuApp *app, const char *text) {
     gtk_label_set_text(GTK_LABEL(app->footer), text ? text : "");
 }
 void menu_close(MenuApp *app) {
-    if (app && app->window) gtk_window_close(app->window);
+    menu_motion_close(app);
 }

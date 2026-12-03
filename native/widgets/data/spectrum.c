@@ -3,16 +3,20 @@
 #include <math.h>
 void widget_spectrum_parse(WidgetStore *s, const char *line) {
   g_auto(GStrv) values = g_strsplit(line, ";", WIDGET_BARS + 1);
-  memset(s->bars, 0, sizeof(s->bars));
+  double bars[WIDGET_BARS] = {0};
   for (int i = 0; i < WIDGET_BARS; i++) {
     if (!values[i])
       break;
     char *end = NULL;
     double amplitude = g_ascii_strtod(values[i], &end);
     if (end != values[i] && !*end && isfinite(amplitude))
-      s->bars[i] = CLAMP(amplitude / 1000.0, 0, 1);
+      bars[i] = CLAMP(amplitude / 1000.0, 0, 1);
   }
-  widget_store_changed(s, W_CHANGED_SPECTRUM);
+  /* Cava can repeat silence indefinitely. Keep idle views asleep. */
+  if (memcmp(s->bars, bars, sizeof(bars))) {
+    memcpy(s->bars, bars, sizeof(bars));
+    widget_store_changed(s, W_CHANGED_SPECTRUM);
+  }
 }
 static void next_frame(WidgetStore *s);
 static void frame_read(GObject *stream, GAsyncResult *result, gpointer data) {
@@ -58,5 +62,6 @@ void widget_spectrum_start(WidgetStore *s) {
   s->audio_available = TRUE;
   s->spectrum_stream = g_data_input_stream_new(
       g_subprocess_get_stdout_pipe(s->spectrum_process));
+  widget_store_changed(s, W_CHANGED_SPECTRUM);
   next_frame(s);
 }

@@ -1,0 +1,763 @@
+/* Apple Dynamic Island & Top Bar — Composable capsules and adapted media/notification surfaces */
+.bar-window {
+  background: transparent;
+  color: @foreground;
+  font-family: "SF Pro Display", "SF Pro Text", "Inter", "Noto Sans", sans-serif;
+  font-size: {{font.body}}px;
+}
+
+.bar-capsule-group {
+  background: transparent;
+  border: 0;
+  padding: 2px;
+}
+
+.bar-capsule {
+  min-height: 40px;
+  padding: 0 5px;
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.15);
+}
+
+.bar-launcher,
+.bar-power-capsule {
+  padding: 0;
+  min-width: 40px;
+}
+
+.bar-button {
+  min-width: 28px;
+  min-height: 28px;
+  margin: 5px 1px;
+  padding: 0 5px;
+  color: alpha(@foreground, 0.84);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: none;
+  text-shadow: none;
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), color 170ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bar-button image {
+  -gtk-icon-size: 14px;
+}
+
+.bar-button:hover {
+  background: alpha(@foreground, 0.11);
+  color: @foreground;
+}
+
+.bar-button:active {
+  transform: scale(0.93);
+  background: alpha(@foreground, 0.16);
+}
+
+.bar-button:focus-visible,
+.workspace:focus-visible,
+.island-action:focus-visible {
+  outline: 2px solid alpha(mix(#fae2c2, @accent, 0.25), 0.75);
+  outline-offset: -2px;
+}
+
+.bar-brand {
+  color: mix(#ffffff, #fae2c2, 0.45);
+  font-size: 19px;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  padding-right: 2px;
+}
+
+.bar-launcher .bar-button,
+.bar-power-capsule .bar-button {
+  min-width: 32px;
+  min-height: 32px;
+  margin: 3px;
+  padding: 0;
+  border-radius: 16px;
+}
+
+.bar-power {
+  color: alpha(@red, 0.88);
+}
+
+.bar-power:hover {
+  background: alpha(@red, 0.15);
+  color: @red;
+}
+
+.bar-workspaces {
+  padding: 0 4px;
+}
+
+.workspace {
+  min-height: 26px;
+  min-width: 26px;
+  margin: 6px 1px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  color: alpha(@foreground, 0.54);
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+  box-shadow: none;
+  transition: background 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease, padding 200ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.workspace:hover {
+  color: @foreground;
+  background: alpha(@foreground, 0.10);
+}
+
+.workspace:active {
+  transform: scale(0.92);
+}
+
+.workspace.active {
+  padding: 0 10px;
+  color: #121318;
+  background: mix(#ffffff, #fae2c2, 0.55);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.45);
+}
+
+.bar-window-capsule {
+  padding: 0 7px;
+}
+
+.bar-window-capsule .bar-button {
+  margin: 4px 0;
+  padding: 0 6px;
+}
+
+.bar-window-title {
+  font-size: 11.5px;
+  color: alpha(@foreground, 0.86);
+  font-weight: 600;
+}
+
+.bar-metric,
+.bar-date {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: alpha(@foreground, 0.92);
+  font-feature-settings: "tnum";
+}
+
+.bar-calendar {
+  padding: 0 5px;
+}
+
+.bar-calendar .bar-button {
+  padding: 0 8px;
+}
+
+.bar-status {
+  padding: 0 4px;
+}
+
+.low-battery {
+  color: @red;
+}
+
+.has-notifications {
+  color: mix(#fae2c2, @accent, 0.22);
+}
+
+.bar-button.dnd {
+  color: @yellow;
+}
+
+/* Apple Dynamic Island container */
+.dynamic-island {
+  padding: 0;
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.17), inset 0 -1px 0 alpha(#000000, 0.22);
+  transition: border-radius 340ms cubic-bezier(0.22, 1.0, 0.36, 1.0), border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 240ms ease;
+}
+
+.dynamic-island.hovered {
+  border-color: alpha(@foreground, 0.24);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.24), inset 0 -1px 0 alpha(#000000, 0.20);
+}
+
+.dynamic-island.expanded {
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.20), inset 0 -1px 0 alpha(#000000, 0.26);
+}
+
+.dynamic-island.has-media {
+  border-color: alpha(mix(#fae2c2, @accent, 0.30), 0.26);
+}
+
+.dynamic-island.has-notifications {
+  border-color: alpha(mix(#fae2c2, @accent, 0.25), 0.32);
+}
+
+.dynamic-island.is-dnd {
+  border-color: alpha(@yellow, 0.30);
+}
+
+.dynamic-island.critical-toast {
+  border-color: alpha(@red, 0.56);
+  box-shadow: inset 0 1px 0 alpha(@red, 0.38), inset 0 0 18px alpha(@red, 0.14);
+}
+
+/* Compact Pill Header */
+.island-header-row {
+  background: transparent;
+}
+
+.island-header {
+  min-height: 34px;
+  min-width: 0;
+  margin: 3px 0;
+  padding: 0 5px;
+  color: @foreground;
+  background: transparent;
+  border: 0;
+  border-radius: 17px;
+  box-shadow: none;
+  transition: background 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-header:hover {
+  background: alpha(@foreground, 0.045);
+}
+
+.island-header:active {
+  background: alpha(@foreground, 0.08);
+}
+
+.island-compact-content {
+  padding: 0 2px;
+}
+
+.island-status-icon {
+  color: mix(#fae2c2, @accent, 0.22);
+  border-radius: 7px;
+}
+
+.island-status-text {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: alpha(@foreground, 0.96);
+  letter-spacing: -0.1px;
+}
+
+.island-status-subtitle {
+  font-size: 9.5px;
+  font-weight: 550;
+  color: alpha(@foreground, 0.56);
+}
+
+.island-clock {
+  color: alpha(@foreground, 0.96);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.2px;
+}
+
+.island-wave {
+  color: mix(#fae2c2, @accent, 0.22);
+}
+
+.island-dual-dot {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: alpha(mix(#fae2c2, @accent, 0.24), 0.24);
+  border: 1px solid alpha(mix(#fae2c2, @accent, 0.24), 0.38);
+  color: mix(#ffffff, #fae2c2, 0.55);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+.island-toast-bar {
+  color: mix(#fae2c2, @accent, 0.22);
+}
+
+/* Adapted Media Widget inside Dynamic Island (Apple Dynamic Island Music style) */
+.media-expanded .island-content {
+  padding: 0;
+}
+
+.island-adapted-media {
+  background: transparent;
+}
+
+.island-adapted-media .widget-media-fg {
+  padding: 16px 20px 14px 20px;
+}
+
+.island-adapted-media .widget-media-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.island-adapted-media .widget-media-artist {
+  font-size: 12px;
+  color: alpha(@foreground, 0.66);
+}
+
+.island-adapted-media .widget-media-play {
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 23px;
+  background: linear-gradient(180deg, alpha(@foreground, 0.24), alpha(@foreground, 0.14));
+  border: 1px solid alpha(#ffffff, 0.18);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.26);
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 170ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-adapted-media .widget-media-play:hover {
+  background: linear-gradient(180deg, alpha(@foreground, 0.34), alpha(@foreground, 0.22));
+  border-color: alpha(#ffffff, 0.28);
+  transform: scale(1.06);
+}
+
+.island-adapted-media .widget-media-play:active {
+  transform: scale(0.94);
+}
+
+.island-adapted-media .widget-media-play image {
+  -gtk-icon-size: 21px;
+}
+
+.island-adapted-media .widget-media-transport,
+.island-adapted-media .widget-media-output {
+  min-width: 36px;
+  min-height: 36px;
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms ease;
+}
+
+.island-adapted-media .widget-media-transport:hover,
+.island-adapted-media .widget-media-output:hover {
+  transform: scale(1.08);
+}
+
+.island-adapted-media .widget-media-transport:active,
+.island-adapted-media .widget-media-output:active {
+  transform: scale(0.92);
+}
+
+.island-media-switch {
+  min-width: 28px;
+  min-height: 28px;
+  margin: 12px 14px 0 0;
+  padding: 0;
+  border-radius: 14px;
+  background: alpha(#000000, 0.26);
+  border: 1px solid alpha(#ffffff, 0.10);
+  color: alpha(@foreground, 0.82);
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 170ms ease, color 170ms ease, transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-media-switch:hover {
+  background: alpha(#000000, 0.42);
+  border-color: alpha(#ffffff, 0.20);
+  color: @foreground;
+  transform: scale(1.06);
+}
+
+.island-media-switch:active {
+  transform: scale(0.93);
+}
+
+.island-media-switch.has-notifications {
+  color: mix(#ffffff, #fae2c2, 0.55);
+  background: alpha(mix(#fae2c2, @accent, 0.24), 0.22);
+  border-color: alpha(mix(#fae2c2, @accent, 0.24), 0.42);
+}
+
+/* Apple Notification Center inside Dynamic Island */
+.island-center-inner {
+  padding: 14px 16px 14px 16px;
+}
+
+.island-center-header {
+  padding: 0 2px 2px 2px;
+}
+
+.island-heading {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: @foreground;
+}
+
+.island-count-badge {
+  min-width: 18px;
+  min-height: 18px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: alpha(mix(#fae2c2, @accent, 0.22), 0.18);
+  color: mix(#ffffff, #fae2c2, 0.50);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+.island-dnd-chip {
+  min-height: 20px;
+  margin: 0;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid alpha(@yellow, 0.34);
+  background: alpha(@yellow, 0.14);
+  color: @yellow;
+  font-size: 10px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+  box-shadow: none;
+  transition: background 160ms ease, border-color 160ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-dnd-chip:hover {
+  background: alpha(@yellow, 0.24);
+  border-color: alpha(@yellow, 0.52);
+}
+
+.island-dnd-chip:active {
+  transform: scale(0.95);
+}
+
+.island-header-icon-btn,
+.island-header-icon-btn > button {
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: alpha(@foreground, 0.065);
+  color: alpha(@foreground, 0.84);
+  box-shadow: none;
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), color 170ms ease, border-color 170ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-header-icon-btn:hover,
+.island-header-icon-btn > button:hover {
+  background: alpha(@foreground, 0.14);
+  color: @foreground;
+}
+
+.island-header-icon-btn:active,
+.island-header-icon-btn > button:active {
+  transform: scale(0.92);
+}
+
+.island-header-icon-btn > button {
+  background: transparent;
+}
+
+.island-mode-pill {
+  color: mix(#ffffff, #fae2c2, 0.55);
+  background: alpha(mix(#fae2c2, @accent, 0.22), 0.16);
+  border-color: alpha(mix(#fae2c2, @accent, 0.22), 0.28);
+}
+
+.island-mode-pill:hover {
+  background: alpha(mix(#fae2c2, @accent, 0.22), 0.26);
+  border-color: alpha(mix(#fae2c2, @accent, 0.22), 0.44);
+}
+
+.island-options {
+  padding: 4px;
+}
+
+.island-content {
+  color: @foreground;
+}
+
+/* Apple Dynamic Island Notification Toast & History Cards */
+.island-notice {
+  padding: 12px 14px;
+  color: @foreground;
+  background: linear-gradient(180deg, alpha(@foreground, 0.075), alpha(@foreground, 0.04));
+  border: 1px solid alpha(@foreground, 0.10);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.11);
+  transition: background 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease;
+}
+
+.island-history > row:hover .island-notice {
+  background: linear-gradient(180deg, alpha(@foreground, 0.11), alpha(@foreground, 0.065));
+  border-color: alpha(@foreground, 0.17);
+}
+
+.toast-expanded .island-notice {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 16px;
+}
+
+.toast-expanded .island-notice.critical {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.island-notice.critical {
+  border-color: alpha(@red, 0.44);
+  background: linear-gradient(180deg, alpha(@red, 0.10), alpha(@red, 0.05));
+}
+
+.island-notice.archived {
+  border-color: alpha(@foreground, 0.07);
+  background: linear-gradient(180deg, alpha(@foreground, 0.055), alpha(@foreground, 0.03));
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.07);
+}
+
+.notice-heading {
+  color: @foreground;
+}
+
+.notice-icon-wrap {
+  background: linear-gradient(145deg, alpha(mix(#fae2c2, @accent, 0.28), 0.22), alpha(@foreground, 0.05));
+  border: 1px solid alpha(mix(#fae2c2, @accent, 0.25), 0.20);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.20);
+  border-radius: 12px;
+}
+
+.island-notice.critical .notice-icon-wrap {
+  background: linear-gradient(145deg, alpha(@red, 0.26), alpha(@red, 0.08));
+  border-color: alpha(@red, 0.34);
+}
+
+.island-notice.critical .notice-icon {
+  color: @red;
+}
+
+.notice-icon {
+  color: mix(#ffffff, #fae2c2, 0.45);
+  border-radius: 9px;
+}
+
+.notice-meta-row {
+  margin-bottom: 1px;
+}
+
+.notice-source {
+  font-size: 10.5px;
+  color: alpha(@foreground, 0.58);
+  font-weight: 650;
+  letter-spacing: 0.15px;
+}
+
+.notice-title {
+  font-size: 13.5px;
+  color: @foreground;
+  font-weight: 700;
+  letter-spacing: -0.15px;
+}
+
+.notice-time {
+  color: alpha(@foreground, 0.50);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+.notice-body {
+  color: alpha(@foreground, 0.84);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.notice-expand {
+  min-height: 18px;
+  margin-top: 2px;
+  padding: 0;
+  background: transparent;
+  color: mix(#fae2c2, @accent, 0.22);
+  border: 0;
+  box-shadow: none;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.notice-expand:hover {
+  color: @foreground;
+  background: transparent;
+}
+
+.notice-close {
+  min-height: 20px;
+  min-width: 20px;
+  margin: 0 0 0 2px;
+  padding: 0;
+  border-radius: 10px;
+  background: alpha(@foreground, 0.06);
+  color: alpha(@foreground, 0.62);
+  transition: background 160ms ease, color 160ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notice-close image {
+  -gtk-icon-size: 11px;
+}
+
+.notice-close:hover {
+  color: @red;
+  background: alpha(@red, 0.18);
+}
+
+.notice-close:active {
+  transform: scale(0.90);
+}
+
+.island-action {
+  min-height: 26px;
+  margin: 0;
+  padding: 5px 10px;
+  background: alpha(@foreground, 0.075);
+  color: alpha(@foreground, 0.88);
+  border: 1px solid alpha(@foreground, 0.10);
+  border-radius: 13px;
+  font-size: 11px;
+  font-weight: 650;
+  transition: background 170ms cubic-bezier(0.2, 0.8, 0.2, 1), color 170ms ease, border-color 170ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.island-action .ui-action-label {
+  font-size: 11px;
+}
+
+.island-action:hover {
+  color: mix(#ffffff, #fae2c2, 0.45);
+  background: alpha(mix(#fae2c2, @accent, 0.22), 0.16);
+  border-color: alpha(mix(#fae2c2, @accent, 0.22), 0.34);
+}
+
+.island-action:active {
+  transform: scale(0.96);
+}
+
+.island-action.active {
+  background: alpha(mix(#fae2c2, @accent, 0.22), 0.22);
+  color: mix(#ffffff, #fae2c2, 0.45);
+  border-color: alpha(mix(#fae2c2, @accent, 0.22), 0.40);
+}
+
+.island-action.destructive {
+  color: @red;
+  background: alpha(@red, 0.08);
+}
+
+.island-action.destructive:hover {
+  background: alpha(@red, 0.18);
+  border-color: alpha(@red, 0.34);
+}
+
+.notice-actions .island-action {
+  background: linear-gradient(180deg, alpha(@foreground, 0.10), alpha(@foreground, 0.06));
+  border-color: alpha(@foreground, 0.12);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.10);
+}
+
+.toast-expanded .notice-actions .island-action:first-child {
+  color: mix(#ffffff, #fae2c2, 0.50);
+  background: linear-gradient(180deg, alpha(mix(#fae2c2, @accent, 0.26), 0.26), alpha(mix(#fae2c2, @accent, 0.26), 0.15));
+  border-color: alpha(mix(#fae2c2, @accent, 0.26), 0.36);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.22);
+}
+
+.toast-expanded .notice-actions .island-action:first-child:hover {
+  background: linear-gradient(180deg, alpha(mix(#fae2c2, @accent, 0.26), 0.36), alpha(mix(#fae2c2, @accent, 0.26), 0.22));
+  border-color: alpha(mix(#fae2c2, @accent, 0.26), 0.50);
+}
+
+.notice-reply .ui-entry {
+  min-height: 26px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 13px;
+}
+
+.notice-reply .bar-button {
+  min-height: 28px;
+  margin: 0;
+  color: mix(#fae2c2, @accent, 0.22);
+}
+
+.island-history,
+.island-history > row,
+.island-content scrolledwindow,
+.island-content viewport {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.island-history > row {
+  padding: 0 0 8px;
+}
+
+.island-history > row:hover {
+  background: transparent;
+}
+
+.island-history > row:focus-visible {
+  outline: 1px solid alpha(mix(#fae2c2, @accent, 0.25), 0.5);
+  outline-offset: -1px;
+}
+
+.island-empty {
+  padding: 10px 14px 12px 14px;
+}
+
+.empty-icon-wrap {
+  border-radius: 23px;
+  background: linear-gradient(145deg, alpha(mix(#fae2c2, @accent, 0.24), 0.18), alpha(@foreground, 0.04));
+  border: 1px solid alpha(mix(#fae2c2, @accent, 0.24), 0.22);
+  box-shadow: inset 0 1px 0 alpha(#ffffff, 0.18);
+  margin-bottom: 2px;
+}
+
+.empty-icon {
+  color: mix(#ffffff, #fae2c2, 0.45);
+  opacity: 0.90;
+}
+
+.empty-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: alpha(@foreground, 0.86);
+}
+
+.empty-subtitle {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: alpha(@foreground, 0.48);
+}
+
+.island-content scrollbar {
+  background: transparent;
+  border: none;
+  min-width: 3px;
+}
+
+.island-content scrollbar trough {
+  background: transparent;
+}
+
+.island-content scrollbar slider {
+  min-width: 3px;
+  min-height: 22px;
+  border-radius: 5px;
+  background: alpha(@foreground, 0.16);
+}
+
+.island-content .ui-search {
+  min-height: 24px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 13px;
+}

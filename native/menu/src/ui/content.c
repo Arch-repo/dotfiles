@@ -3,8 +3,10 @@ GtkWidget *menu_ui_content(MenuApp *app) {
     app->content_stack = gtk_stack_new();
     gtk_stack_set_hhomogeneous(GTK_STACK(app->content_stack), FALSE);
     gtk_stack_set_vhomogeneous(GTK_STACK(app->content_stack), FALSE);
-    gtk_stack_set_transition_type(GTK_STACK(app->content_stack), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
-    gtk_stack_set_transition_duration(GTK_STACK(app->content_stack), 120);
+    /* Navigation owns the complete page transition, including list→list.
+     * A second GtkStack fade would animate only layout changes twice. */
+    gtk_stack_set_transition_type(GTK_STACK(app->content_stack), GTK_STACK_TRANSITION_TYPE_NONE);
+    gtk_stack_set_transition_duration(GTK_STACK(app->content_stack), 0);
     gtk_widget_set_vexpand(app->content_stack, TRUE);
     gtk_widget_set_overflow(app->content_stack, GTK_OVERFLOW_HIDDEN);
     app->list = gtk_list_box_new();

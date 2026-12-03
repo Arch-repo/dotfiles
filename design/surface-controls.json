@@ -64,7 +64,7 @@
       ".notification-row .notification-background .notification"
     ]
   },
-  "waybar": {
+  "bar": {
     ".ui-action": [
       "#workspaces button",
       "#taskbar button"

@@ -18,6 +18,7 @@ static void finalize(GObject *object) {
   g_free(s->track);
   g_free(s->artist);
   g_free(s->art);
+  g_free(s->track_id);
   G_OBJECT_CLASS(widget_store_parent_class)->finalize(object);
 }
 static void widget_store_class_init(WidgetStoreClass *class) {
@@ -48,6 +49,10 @@ static gboolean hardware_tick(gpointer data) {
   widget_hardware_update(data);
   return G_SOURCE_CONTINUE;
 }
+static gboolean media_tick(gpointer data) {
+  widget_media_refresh(data);
+  return G_SOURCE_CONTINUE;
+}
 void widget_store_start(WidgetStore *s, const gboolean visible[WIDGET_LIMIT]) {
   guint features = 0;
   for (guint i = 0; i < widget_definition_count; i++)
@@ -61,8 +66,10 @@ void widget_store_start(WidgetStore *s, const gboolean visible[WIDGET_LIMIT]) {
   }
   if (features & W_CHANGED_AGENDA)
     widget_agenda_start(s);
-  if (features & W_CHANGED_MEDIA)
+  if (features & W_CHANGED_MEDIA) {
     widget_media_start(s);
+    s->media_timer = g_timeout_add_seconds(2, media_tick, s);
+  }
   if (features & W_CHANGED_SPECTRUM)
     widget_spectrum_start(s);
 }
@@ -71,7 +78,8 @@ void widget_store_stop(WidgetStore *s) {
     return;
   s->stopped = TRUE;
   g_cancellable_cancel(s->cancel);
-  guint *timers[] = {&s->clock_timer, &s->hardware_timer, &s->agenda_debounce};
+  guint *timers[] = {&s->clock_timer, &s->hardware_timer, &s->media_timer,
+                     &s->agenda_debounce};
   for (guint i = 0; i < G_N_ELEMENTS(timers); i++)
     if (*timers[i]) {
       g_source_remove(*timers[i]);
@@ -84,6 +92,8 @@ void widget_store_stop(WidgetStore *s) {
     g_dbus_connection_signal_unsubscribe(s->bus, s->media_subscription);
   if (s->bus && s->owner_subscription)
     g_dbus_connection_signal_unsubscribe(s->bus, s->owner_subscription);
+  if (s->bus && s->seek_subscription)
+    g_dbus_connection_signal_unsubscribe(s->bus, s->seek_subscription);
   g_clear_object(&s->bus);
   if (s->spectrum_process)
     g_subprocess_force_exit(s->spectrum_process);

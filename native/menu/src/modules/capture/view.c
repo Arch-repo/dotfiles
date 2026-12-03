@@ -19,8 +19,8 @@ void menu_show_capture(MenuApp *app) {
         "Cattura l’intero schermo corrente", "CTRL PRINT",
         "capture", "monitor", NULL, NULL, TRUE);
     menu_add_backend_tile(
-        app, "edit-copy-symbolic", "Area negli appunti",
-        "Non crea file: copia direttamente l’immagine", NULL,
+        app, "edit-copy-symbolic", "Area e appunti",
+        "Salva il PNG e copia anche l’immagine", NULL,
         "capture", "clipboard-area", NULL, NULL, TRUE);
     menu_add_backend_tile(
         app, "insert-text-symbolic", "OCR area",

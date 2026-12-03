@@ -7,6 +7,8 @@
 typedef struct {
     MenuApp *app;
     AntoQuery *query;
+    AntoQuery *history_query;
+    guint history_refresh;
     GSubprocess *toggle_process;
     GCancellable *toggle_cancellable;
     GSubprocess *clear_process;
@@ -64,3 +66,4 @@ void anto_notifications_finished(GObject *object, GAsyncResult *result,
 void anto_notifications_refresh_start(NotificationsLive *live);
 void menu_notifications_live_event(MenuApp *app);
 void menu_show_notifications(MenuApp *app);
+void anto_notifications_history_start(NotificationsLive *live);

@@ -10,7 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path.home()
 FEATURES = {
-    "desktop": ["hyprctl", "waybar", "swaync-client", "ghostty", "notify-send", "timeout"],
+    "desktop": ["hyprctl", "anto-bar", "ghostty", "notify-send", "timeout"],
     "wallpaper": ["awww", "awww-daemon", "mpvpaper", "ffmpeg", "magick", "jq"],
     "network": ["nmcli", "bluetoothctl", "pactl", "wpctl"],
     "capture": ["grim", "slurp", "wl-copy", "tesseract", "wf-recorder"],
@@ -26,7 +26,7 @@ def main():
     dependencies = {feature: {name: shutil.which(name) is not None for name in names} for feature, names in FEATURES.items()}
     artifacts = {}
     binaries = {
-        "anto-menu": "bin", "anto-wallpaper": "bin", "anto-osd": "bin",
+        "anto-menu": "bin", "anto-wallpaper": "bin", "anto-osd": "bin", "anto-bar": "bin",
         "anto-menu-backend": "libexec/anto-menu", "anto-wallpaper-core": "libexec/anto426",
         "anto-widgets": "libexec/anto426", "anto-calendar": "libexec/anto426",
     }
@@ -55,10 +55,10 @@ def main():
             checks[item["filename"]] = target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == item["sha256"]
         dependencies[name] = checks
     dependencies["fonts"] = {"noto-color-emoji": font is not None and font.returncode == 0 and "Noto Color Emoji" in font.stdout}
-    terminal = subprocess.run(['ghostty','+show-config'],text=True,capture_output=True)
+    terminal = subprocess.run(['ghostty','+show-config','--changes-only=false'],text=True,capture_output=True)
     terminal_values = dict(line.split(' = ',1) for line in terminal.stdout.splitlines() if ' = ' in line)
     opacity = json.loads((ROOT / 'design/tokens.json').read_text())['material']['opacity']
-    terminal_shared = terminal.returncode == 0 and terminal_values.get('background-opacity') == str(opacity) and terminal_values.get('background-opacity-cells') == 'true'
+    terminal_shared = terminal.returncode == 0 and terminal_values.get('background-opacity') == str(opacity) and terminal_values.get('background-opacity-cells') == 'false'
     errors = subprocess.run(["hyprctl", "configerrors"], text=True, capture_output=True)
     glass = {}
     receipt = HOME / ".local/share/anto-desktop/hyprglass-build.json"

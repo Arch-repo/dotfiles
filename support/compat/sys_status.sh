@@ -39,7 +39,7 @@ get_status_text() {
     
     # 1. Notifications
     local noti_count
-    noti_count=$(swaync-client -c 2>/dev/null || echo 0)
+    noti_count=$("$HOME/.local/libexec/anto-menu/anto-menu-backend" notifications snapshot 2>/dev/null | cut -f2)
     case "$noti_count" in ""|*[!0-9]*) noti_count=0 ;; esac
     if [ "$noti_count" -gt 0 ]; then
         noti_text="󰂚 <span color='$accent_color'>$noti_count</span>"

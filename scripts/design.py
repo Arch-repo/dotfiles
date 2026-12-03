@@ -44,12 +44,14 @@ def generate(destination):
     for name in ("wallpaper", "osd", "glass"):
         write(destination / (name + ".css"), render(menu / (name + ".css.in")) +
               (adapt_controls("native") if name == "glass" else ""))
-    for name in ("waybar", "swaync"):
-        # GTK3 Waybar cannot consume CSS custom properties. Render numeric
-        # tokens at build time; palette colours remain dynamic at runtime.
+    for name in ("bar", "swaync"):
+        # Render numeric tokens at build time; palette colours remain dynamic at runtime.
         write(destination / (name + ".css"),
               '@import url("../../../.config/anto426-local/theme/colors.css");\n' + colours + "\n" +
               render(ROOT / "native/shell/assets" / (name + ".css.in")) + adapt_controls(name))
+    island = ROOT / "native/bar/assets/island.css.in"
+    if island.exists():
+        write(destination / "island.css", colours + "\n" + render(island))
     # Qt6 and Hyprlock consume the same numeric foundation as GTK.
     qml = ["import QtQuick", "QtObject {"]
     qml += [f"    readonly property real {name.replace('.', '_')}: {value}" for name, value in values.items()]
@@ -68,7 +70,7 @@ def generate(destination):
     write(destination / "terminal.conf", resolve(
         "# Generated from shared shell material tokens.\n"
         "background-opacity = {{material.opacity}}\n"
-        "background-opacity-cells = true\n"
+        "background-opacity-cells = false\n"
         "background-blur = true\n"
         "window-padding-x = {{spacing.lg}}\n"
         "window-padding-y = {{spacing.md}}\n"))

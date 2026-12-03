@@ -9,11 +9,6 @@
     font-family: "Inter", "Noto Sans", "JetBrainsMono Nerd Font", sans-serif;
     font-size: 12px;
     font-weight: 600;
-    transition: color 160ms ease,
-                background-color 160ms ease,
-                border-color 160ms ease,
-                opacity 160ms ease,
-                box-shadow 180ms ease;
 }
 
 button {
@@ -53,6 +48,20 @@ window#waybar.hidden {
     margin: 0;
     color: @foreground;
     border-radius: {{radius.pill}}px;
+}
+
+/* Animate interactive surfaces, leaving labels and their ancestors idle. */
+button,
+#custom-launcher,
+#custom-power,
+#window,
+#workspaces label,
+#center-deck label,
+#quick label,
+#status label {
+    transition: color 140ms ease,
+                background-color 140ms ease,
+                border-color 140ms ease;
 }
 
 #custom-launcher {

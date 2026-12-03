@@ -12,6 +12,14 @@ static int run_shell(const char *command) {
                          NULL, NULL, NULL, &error) ? 0 : 1;
 }
 
+static int run_capture(const char *operation) {
+    g_autofree char *backend = menu_backend_path();
+    const char *argv[] = {backend, "capture", operation, NULL};
+    g_autoptr(GSubprocess) process =
+        g_subprocess_newv(argv, G_SUBPROCESS_FLAGS_NONE, NULL);
+    return process ? 0 : 1;
+}
+
 int menu_run_direct_action(int argc, char **argv) {
     if (argc < 2) return -1;
     int virtual_output = menu_virtual_output_action(argc - 1, argv + 1);
@@ -26,11 +34,11 @@ int menu_run_direct_action(int argc, char **argv) {
     if (g_strcmp0(action, "brightness-down") == 0)
         return run_shell("brightnessctl set 5%- >/dev/null");
     if (g_strcmp0(action, "capture-area-now") == 0)
-        return run_shell("mkdir -p ~/Pictures/Screenshots; hyprshot -m region -o ~/Pictures/Screenshots");
+        return run_capture("area");
     if (g_strcmp0(action, "capture-window-now") == 0)
-        return run_shell("mkdir -p ~/Pictures/Screenshots; hyprshot -m window -o ~/Pictures/Screenshots");
+        return run_capture("window");
     if (g_strcmp0(action, "capture-monitor-now") == 0)
-        return run_shell("mkdir -p ~/Pictures/Screenshots; hyprshot -m output -m active -o ~/Pictures/Screenshots");
+        return run_capture("monitor");
     if (g_strcmp0(action, "floating-toggle") == 0)
         return run_shell("hyprctl dispatch togglefloating >/dev/null");
     if (g_strcmp0(action, "floating-center") == 0)

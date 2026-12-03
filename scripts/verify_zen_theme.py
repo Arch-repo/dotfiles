@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise shipped Zen chrome and internal pages without touching real profiles."""
 from pathlib import Path
+from hyprland_test_config import nested_config
 import json
 import os
 import socket
@@ -24,10 +25,8 @@ def main():
         saved = temp / 'environment.json'
         save = temp / 'save.py'
         save.write_text('import os,json,pathlib\npathlib.Path(' + repr(str(saved)) + ').write_text(json.dumps({k:os.environ.get(k,"") for k in ["WAYLAND_DISPLAY","HYPRLAND_INSTANCE_SIGNATURE","DBUS_SESSION_BUS_ADDRESS"]}))\n')
-        config = temp / 'hyprland.conf'
-        config.write_text('monitor = ,1280x800,0x0,1\nanimations {\n enabled = false\n}\ngeneral {\n border_size = 0\n}\n'
-                          + f'source = {Path.home()}/.config/anto426-local/hypr/glass-loader.conf\nsource = {ROOT}/.config/hypr/conf/glass.conf\nsource = {ROOT}/.config/hypr/conf/windowrule.conf\n'
-                          + f'exec-once = python3 {save}\n')
+        config = temp / 'hyprland.lua'
+        config.write_text(nested_config(save, rules=[], windows=True))
         with (ROOT / 'build/zen-theme-runtime.log').open('w') as log:
             try:
                 compositor = subprocess.Popen(['dbus-run-session', '--', 'Hyprland', '--config', str(config)], env=dict(os.environ, HYPRLAND_NO_RT='1', HYPRLAND_NO_SD_VARS='1'), stdout=log, stderr=log)
@@ -72,7 +71,7 @@ def main():
                 client.set_context('chrome')
                 deadline = time.monotonic() + 10
                 while time.monotonic() < deadline:
-                    ready = client.execute_script('return !!document.querySelector("#zen-browser-background") && !document.documentElement.hasAttribute("zen-before-loaded");')
+                    ready = client.execute_script('return !!document.querySelector("#zen-browser-background") && !document.documentElement.hasAttribute("zen-before-loaded") && !!document.querySelector(".tabbrowser-tab[visuallyselected] .tab-background");')
                     if ready: break
                     time.sleep(.2)
                 assert ready, 'Zen chrome did not finish loading'

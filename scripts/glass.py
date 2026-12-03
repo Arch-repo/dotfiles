@@ -14,12 +14,11 @@ def run(*args, cwd=ROOT):
     subprocess.run([str(arg) for arg in args], cwd=cwd, check=True)
 
 def write_loader(library):
-    # Hyprland's plugin directive does not expand '~'. Keep machine paths
-    # separate from the shared visual configuration.
-    destination = Path.home() / ".config/anto426-local/hypr/glass-loader.conf"
+    # Keep the absolute machine-local library path outside the shared config.
+    destination = Path.home() / ".config/anto426-local/hypr/glass-loader.lua"
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(".installing")
-    temporary.write_text(f"plugin = {library}\n")
+    temporary.write_text(f"hl.plugin.load({json.dumps(str(library))})\n")
     temporary.replace(destination)
 
 def install():
@@ -33,7 +32,7 @@ def install():
     running = json.loads(subprocess.check_output(["Hyprland", "--version-json"], text=True))["commit"]
     if revision != dependency["hyprland_revision"] or running != revision:
         raise RuntimeError("The renderer requires the pinned Hyprland version and matching headers; rebuild after updating its lock")
-    source = ROOT / "build/dependencies/hyprglass"
+    source = ROOT / "build/dependencies" / ("hyprglass-" + dependency["revision"][:12])
     patch = ROOT / dependency["patch"]
     library = LOCAL / "lib/hyprland/hyprglass.so"
     receipt = LOCAL / "share/anto-desktop/hyprglass-build.json"

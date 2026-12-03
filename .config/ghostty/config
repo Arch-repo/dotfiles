@@ -1,5 +1,9 @@
 font-family = JetBrainsMono Nerd Font
 font-size = 13
+minimum-contrast = 4.5
+cursor-style = bar
+cursor-style-blink = false
+shell-integration = zsh
 
 theme = anto426
 config-file = ~/.config/anto426-local/ghostty/dynamic.conf

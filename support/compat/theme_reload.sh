@@ -169,13 +169,22 @@ if [[ -n "$hypr_batch" ]] && command -v hyprctl >/dev/null 2>&1; then
         log "Hyprland targeted color update failed"
 fi
 
-# Reload Waybar in place after the imported palette has been atomically
-# committed.  The lock/signature above debounce concurrent wallpaper jobs, so
-# exactly one SIGUSR2 wave is sent for each distinct palette.
-reload_waybar || log "Waybar targeted palette reload failed"
+# Reload the active native shell without activating a second notification
+# server: starting SwayNC would stop Anto Island through the unit conflict.
+native_bar=false
+if command -v gdbus >/dev/null 2>&1 &&
+    [[ "$(gdbus call --session --dest org.freedesktop.DBus \
+        --object-path /org/freedesktop/DBus \
+        --method org.freedesktop.DBus.NameHasOwner org.anto426.Bar 2>/dev/null)" == *true* ]]; then
+    native_bar=true
+    run_quiet gdbus call --session --dest org.anto426.Bar \
+        --object-path /org/anto426/Bar --method org.anto426.Bar.ReloadCss ||
+        log "Anto Island style reload unavailable"
+else
+    reload_waybar || log "Legacy bar targeted palette reload failed"
+fi
 
-# SwayNC has no imported-CSS watcher, so request one style reload here only.
-if command -v swaync-client >/dev/null 2>&1; then
+if [[ "$native_bar" == false ]] && command -v swaync-client >/dev/null 2>&1; then
     if command -v timeout >/dev/null 2>&1; then
         run_quiet timeout --foreground 3 swaync-client -rs ||
             log "SwayNC style reload unavailable"

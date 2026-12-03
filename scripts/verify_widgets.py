@@ -1,6 +1,7 @@
 """Prove native widget interaction and unchanged keyboard focus in nested Wayland."""
 from datetime import datetime
 from pathlib import Path
+from hyprland_test_config import nested_config
 import json
 import os
 import shutil
@@ -24,10 +25,7 @@ with tempfile.TemporaryDirectory(prefix='anto-widgets-wayland-') as temporary:
     fake.chmod(0o700)
     env_file=folder/'environment.json';save=folder/'save.py'
     save.write_text('import json,os,pathlib\npathlib.Path('+repr(str(env_file))+').write_text(json.dumps({key:os.environ.get(key,"") for key in ["WAYLAND_DISPLAY","HYPRLAND_INSTANCE_SIGNATURE","DBUS_SESSION_BUS_ADDRESS"]}))\n')
-    config=folder/'hyprland.conf';config.write_text('monitor = , 1280x800, 0x0, 1\nanimations {\n enabled = false\n}\n'
-        f'source = {Path.home()}/.config/anto426-local/hypr/glass-loader.conf\nsource = {root}/.config/hypr/conf/glass.conf\n'
-        'windowrule = float on, match:title ^Widget focus probe$\nwindowrule = size 420 100, match:title ^Widget focus probe$\nwindowrule = move 700 670, match:title ^Widget focus probe$\n'
-        f'exec-once = python3 {save}\n')
+    config=folder/'hyprland.lua';config.write_text(nested_config(save, rules=['float on, match:title ^Widget focus probe$', 'size 420 100, match:title ^Widget focus probe$', 'move 700 670, match:title ^Widget focus probe$'], windows=False))
     base=dict(os.environ,HOME=str(home),XDG_CONFIG_HOME=str(folder/'config'),XDG_CACHE_HOME=str(folder/'cache'),XDG_DATA_HOME=str(folder/'data'),XDG_STATE_HOME=str(folder/'state'),ANTO_LOCAL_CONFIG_ROOT=str(folder/'config/anto426-local'),HYPRLAND_NO_RT='1',GIO_USE_VFS='local')
     compositor=fixture=None;run('hyprctl','dispatch','workspace',workspace)
     with (folder/'runtime.log').open('w') as log:

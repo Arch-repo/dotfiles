@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check real applications in a private Wayland session with synthetic data."""
 from pathlib import Path
+from hyprland_test_config import nested_config
 import json
 import os
 import shutil
@@ -26,10 +27,8 @@ def main():
         saved = folder / "environment.json"
         save = folder / "save.py"
         save.write_text("import os,json,pathlib\npathlib.Path(" + repr(str(saved)) + ").write_text(json.dumps({k:os.environ.get(k,'') for k in ['WAYLAND_DISPLAY','HYPRLAND_INSTANCE_SIGNATURE','DBUS_SESSION_BUS_ADDRESS']}))\n")
-        config = folder / "hyprland.conf"
-        config.write_text("monitor = , 1280x800, 0x0, 1\nanimations {\n enabled = false\n}\ngeneral {\n border_size = 0\n}\n"
-                          + f"source = {Path.home()}/.config/anto426-local/hypr/glass-loader.conf\nsource = {ROOT}/.config/hypr/conf/glass.conf\nsource = {ROOT}/.config/hypr/conf/windowrule.conf\n"
-                          + "exec-once = python3 " + str(save) + "\n")
+        config = folder / "hyprland.lua"
+        config.write_text(nested_config(save, rules=[], windows=True))
         compositor = application = None
         with (ROOT / "build/app-theme-runtime.log").open("w") as log:
             run("hyprctl", "dispatch", "workspace", workspace)

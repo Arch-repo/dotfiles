@@ -4,8 +4,9 @@
 #include <string.h>
 
 static void stop_runtime(MenuApp *app) {
-    if (!app) return;
+    if (!app || app->closing) return;
     app->closing = TRUE;
+    menu_motion_cancel(app);
     menu_live_stop(app);
     if (app->clock_source) {
         g_source_remove(app->clock_source);
@@ -20,12 +21,20 @@ static void stop_runtime(MenuApp *app) {
 
 static gboolean close_requested(GtkWindow *window, gpointer data) {
     (void)window;
-    stop_runtime(data);
+    MenuApp *app = data;
+    if (!app->close_ready) {
+        app->in_close_request = TRUE;
+        menu_motion_close(app);
+        app->in_close_request = FALSE;
+        if (!app->close_ready) return TRUE;
+    }
+    stop_runtime(app);
     return FALSE;
 }
 
 static void activate(GtkApplication *application, gpointer data) {
     MenuApp *app = data;
+    if (app->closing) return;
     app->application = application;
     const char *page = app->requested_page && *app->requested_page ? app->requested_page : "apps";
     if (!app->window) {
@@ -35,6 +44,7 @@ static void activate(GtkApplication *application, gpointer data) {
         menu_live_start(app);
     }
     menu_target_active_monitor(app);
+    menu_motion_present(app);
     if (!app->current_page) menu_open(app, page);
     else if (g_strcmp0(app->current_page, page) != 0) menu_open(app, page);
     anto_frontend_present(app->window);

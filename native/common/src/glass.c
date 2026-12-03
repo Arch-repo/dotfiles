@@ -27,6 +27,28 @@ typedef struct {
 } GlassSurface;
 static GlassGlobals globals;
 
+static gboolean gtk_owns_background_effect(void) {
+    /* Since GTK 4.24, GDK creates the effect with its wl_surface. The
+     * protocol permits only one effect per surface, even across managers. */
+    return gtk_check_version(4, 24, 0) == NULL;
+}
+
+static void enable_gtk_blur(GlassSurface *glass, GdkDisplay *display) {
+    if (!g_object_get_data(G_OBJECT(display), "anto-native-glass-style")) {
+        GtkCssProvider *style = gtk_css_provider_new();
+        /* GTK only requests compositor blur above its 20px threshold. The
+         * compositor chooses the strength; GTK supplies the panel region
+         * through its render node instead of a second protocol object. */
+        gtk_css_provider_load_from_string(style,
+            ".anto-native-glass { backdrop-filter: blur(24px); }");
+        gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(style),
+                                                  GTK_STYLE_PROVIDER_PRIORITY_USER + 6);
+        g_object_set_data_full(G_OBJECT(display), "anto-native-glass-style",
+                               style, g_object_unref);
+    }
+    gtk_widget_add_css_class(glass->panel, "anto-native-glass");
+}
+
 static void disconnect_handler(gpointer object, gulong *handler) {
     /* GTK may have disposed its signal closures before window qdata is freed. */
     if (object && *handler && g_signal_handler_is_connected(object, *handler))
@@ -102,12 +124,16 @@ static void update(GdkFrameClock *clock, gpointer data) {
     glass->bounds = bounds;
     glass->valid_bounds = TRUE;
     struct wl_surface *wayland_surface = gdk_wayland_surface_get_wl_surface(surface);
-    if (!glass->effect) glass->effect = ext_background_effect_manager_v1_get_background_effect(globals.effects, wayland_surface);
-    struct wl_region *region = wl_compositor_create_region(globals.compositor);
-    wl_region_add(region, (int)floorf(bounds.origin.x), (int)floorf(bounds.origin.y),
-        (int)ceilf(bounds.size.width), (int)ceilf(bounds.size.height));
-    ext_background_effect_surface_v1_set_blur_region(glass->effect, region);
-    wl_region_destroy(region);
+    if (gtk_owns_background_effect()) {
+        enable_gtk_blur(glass, gdk_surface_get_display(surface));
+    } else {
+        if (!glass->effect) glass->effect = ext_background_effect_manager_v1_get_background_effect(globals.effects, wayland_surface);
+        struct wl_region *region = wl_compositor_create_region(globals.compositor);
+        wl_region_add(region, (int)floorf(bounds.origin.x), (int)floorf(bounds.origin.y),
+            (int)ceilf(bounds.size.width), (int)ceilf(bounds.size.height));
+        ext_background_effect_surface_v1_set_blur_region(glass->effect, region);
+        wl_region_destroy(region);
+    }
     if (globals.hints) {
         if (!glass->item) glass->item = hyprglass_item_manager_v1_get_item(globals.hints, wayland_surface);
         wl_fixed_t radius = wl_fixed_from_double(glass->radius);
@@ -129,12 +155,16 @@ static void realized(GtkWidget *widget, gpointer data) {
     if (!surface || !GDK_IS_WAYLAND_SURFACE(surface) ||
         !discover(gdk_surface_get_display(surface))) return;
     struct wl_surface *wayland = gdk_wayland_surface_get_wl_surface(surface);
-    glass->effect = ext_background_effect_manager_v1_get_background_effect(globals.effects, wayland);
-    /* Establish an empty mask before the first buffer. The actual bounds are
-     * sent after GTK layout, before paint commits that buffer. */
-    struct wl_region *region = wl_compositor_create_region(globals.compositor);
-    ext_background_effect_surface_v1_set_blur_region(glass->effect, region);
-    wl_region_destroy(region);
+    if (gtk_owns_background_effect()) {
+        enable_gtk_blur(glass, gdk_surface_get_display(surface));
+    } else {
+        glass->effect = ext_background_effect_manager_v1_get_background_effect(globals.effects, wayland);
+        /* Establish an empty mask before the first buffer. The actual bounds
+         * are sent after GTK layout, before paint commits that buffer. */
+        struct wl_region *region = wl_compositor_create_region(globals.compositor);
+        ext_background_effect_surface_v1_set_blur_region(glass->effect, region);
+        wl_region_destroy(region);
+    }
     glass->clock = g_object_ref(gtk_widget_get_frame_clock(widget));
     glass->layout_handler = g_signal_connect_after(glass->clock, "layout", G_CALLBACK(update), glass);
     gdk_frame_clock_request_phase(glass->clock, GDK_FRAME_CLOCK_PHASE_LAYOUT);
@@ -153,9 +183,18 @@ void anto_glass_bind(GtkWindow *window, GtkWidget *panel, float radius) {
         g_object_set_data_full(G_OBJECT(window), "anto-glass", glass, destroy);
         glass->realize_handler = g_signal_connect(window, "realize", G_CALLBACK(realized), glass);
         glass->unrealize_handler = g_signal_connect(window, "unrealize", G_CALLBACK(unrealized), glass);
-        if (gtk_widget_get_realized(GTK_WIDGET(window))) realized(GTK_WIDGET(window), glass);
     }
     glass->panel = panel; glass->radius = radius;
+    glass->valid_bounds = FALSE;
+    if (!glass->clock && gtk_widget_get_realized(GTK_WIDGET(window)))
+        realized(GTK_WIDGET(window), glass);
+    if (glass->clock) gdk_frame_clock_request_phase(glass->clock, GDK_FRAME_CLOCK_PHASE_LAYOUT);
+}
+void anto_glass_set_radius(GtkWindow *window, float radius) {
+    GlassSurface *glass = g_object_get_data(G_OBJECT(window), "anto-glass");
+    if (!glass) return;
+    if (fabsf(glass->radius - radius) < 0.25f) return;
+    glass->radius = radius;
     glass->valid_bounds = FALSE;
     if (glass->clock) gdk_frame_clock_request_phase(glass->clock, GDK_FRAME_CLOCK_PHASE_LAYOUT);
 }

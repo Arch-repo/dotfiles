@@ -59,9 +59,10 @@ void anto_notifications_toggle(MenuApp *app, gpointer data) {
     /* An older status query could otherwise land after the toggle and
      * temporarily restore the previous value. */
     anto_notifications_cancel_read(live);
+    g_autofree char *backend = menu_backend_path();
     const char *argv[] = {
         "/usr/bin/timeout", "--kill-after=1", "3",
-        "swaync-client", "-d", "-sw", NULL,
+        backend, "notifications", "toggle", NULL,
     };
     g_autoptr(GError) error = NULL;
     live->toggle_process = g_subprocess_newv(

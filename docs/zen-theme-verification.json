@@ -1,5 +1,5 @@
 {
-  "version": "1.23b",
+  "version": "1.24.3b",
   "chrome": {
     "accent": "#ed94b8",
     "material": "rgba(57, 43, 54, 0.46)",
@@ -11,7 +11,7 @@
     "linuxTransparency": true,
     "transparentBrowser": true,
     "backgroundResponse": 34.92,
-    "glassDraws": 61,
+    "glassDraws": 60,
     "liveSamples": 2
   },
   "popup": {
@@ -25,7 +25,7 @@
     "text": "#f5f2f8",
     "cardRadius": "18px",
     "primaryText": "#231e29",
-    "input": true
+    "input": false
   },
   "websiteColorsPreserved": true,
   "privateProfile": true,

@@ -5,6 +5,7 @@ set -euo pipefail
 # process environment.  Import the values from this exact compositor instance
 # before starting the watcher, so hyprctl and the event socket agree.
 session_variables=(
+    PATH
     WAYLAND_DISPLAY
     HYPRLAND_INSTANCE_SIGNATURE
     XDG_CURRENT_DESKTOP

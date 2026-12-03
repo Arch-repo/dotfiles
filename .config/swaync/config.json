@@ -4,58 +4,72 @@
     "positionY": "top",
     "cssPriority": "user",
     "ignore-gtk-theme": true,
-
     "layer": "overlay",
-    "control-center-layer": "top",
+    "control-center-layer": "overlay",
     "layer-shell": true,
     "layer-shell-cover-screen": false,
     "control-center-exclusive-zone": false,
-
-    "control-center-width": 368,
-    "control-center-height": 620,
+    "control-center-width": 432,
+    "control-center-height": 760,
     "control-center-positionX": "right",
     "control-center-positionY": "top",
-    "control-center-margin-top": 16,
-    "control-center-margin-bottom": 10,
-    "control-center-margin-right": 10,
+    "control-center-margin-top": 64,
+    "control-center-margin-bottom": 16,
+    "control-center-margin-right": 14,
     "control-center-margin-left": 0,
-
-    "notification-window-width": 344,
-    "notification-window-height": 480,
-    "notification-body-image-height": 100,
-    "notification-body-image-width": 200,
-
-    "timeout": 8,
-    "timeout-low": 6,
+    "notification-window-width": 408,
+    "notification-window-height": -1,
+    "notification-body-image-height": 180,
+    "notification-body-image-width": 320,
+    "timeout": 9,
+    "timeout-low": 5,
     "timeout-critical": 0,
-
     "fit-to-screen": false,
     "keyboard-shortcuts": true,
     "image-visibility": "when-available",
-    "transition-time": 140,
+    "transition-time": 220,
     "hide-on-clear": false,
     "hide-on-action": true,
     "notification-grouping": true,
     "relative-timestamps": true,
-    "text-empty": "Nessuna notifica",
+    "text-empty": "Tutto in ordine, nessuna notifica",
     "script-fail-notify": true,
     "notification-visibility": {},
     "widgets": [
         "title",
         "dnd",
+        "buttons-grid",
         "notifications"
     ],
     "widget-config": {
         "title": {
             "text": "Notifiche",
             "clear-all-button": true,
-            "button-text": "Svuota"
+            "button-text": "Svuota attive"
         },
         "dnd": {
             "text": "Non disturbare"
         },
         "notifications": {
             "vexpand": true
+        },
+        "buttons-grid": {
+            "buttons-per-row": 3,
+            "actions": [
+                {
+                    "label": "Pausa 30 min",
+                    "command": "$HOME/.local/libexec/anto426/anto-notifications snooze 30"
+                },
+                {
+                    "label": "Pausa 1 ora",
+                    "command": "$HOME/.local/libexec/anto426/anto-notifications snooze 60"
+                },
+                {
+                    "label": "Cronologia",
+                    "command": "swaync-client -cp -sw; $HOME/.local/bin/anto-menu notifications"
+                }
+            ]
         }
-    }
+    },
+    "notification-inline-replies": true
 }

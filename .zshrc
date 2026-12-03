@@ -27,8 +27,14 @@ if command -v fzf >/dev/null 2>&1; then
     eval "$(fzf --zsh)"
 fi
 # FZF theme, aligned dynamically with the desktop wallpaper palette
-if [[ -f ~/.config/colors/colors.sh ]]; then
-    source ~/.config/colors/colors.sh
+_anto_colors_sh=""
+if [[ -f ~/.config/anto426-local/theme/colors.sh ]]; then
+    _anto_colors_sh=~/.config/anto426-local/theme/colors.sh
+elif [[ -f ~/.config/colors/colors.sh ]]; then
+    _anto_colors_sh=~/.config/colors/colors.sh
+fi
+if [[ -n "$_anto_colors_sh" ]]; then
+    source "$_anto_colors_sh"
     export FZF_DEFAULT_OPTS=" \
     --color=bg+:${ANTO426_SURFACE},bg:${ANTO426_BACKGROUND},spinner:${ANTO426_MUTED},hl:${ANTO426_ACCENT} \
     --color=fg:${ANTO426_FOREGROUND},header:${ANTO426_MUTED},info:${ANTO426_MUTED},pointer:${ANTO426_ACCENT} \
@@ -150,3 +156,23 @@ export PATH="$HOME/.local/bin:$PATH"
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator"
+
+# Default Editor
+export EDITOR="nvim"
+export VISUAL="nvim"
+
+# Ranger settings & auto-cd on exit
+export RANGER_LOAD_DEFAULT_RC=FALSE
+ranger() {
+    local temp_file="$(mktemp -t "ranger_cd.XXXXXXXXXX")"
+    command ranger --choosedir="$temp_file" "$@"
+    if [ -f "$temp_file" ]; then
+        local target_dir="$(cat -- "$temp_file")"
+        if [ -n "$target_dir" ] && [ "$target_dir" != "$PWD" ] && [ -d "$target_dir" ]; then
+            cd -- "$target_dir"
+        fi
+        rm -f -- "$temp_file"
+    fi
+}
+alias ra='ranger'
+

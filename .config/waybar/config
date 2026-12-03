@@ -151,7 +151,7 @@
   },
 
   "clock": {
-    "interval": 30,
+    "interval": 60,
     "format": "{:%H:%M}",
     "format-alt": "{:%a %d %b  ·  %H:%M}",
     "tooltip-format": "{:%A %d %B %Y}",
@@ -171,7 +171,7 @@
   "custom/background-apps": {
     "exec": "$HOME/.config/anto426/background_status.sh",
     "return-type": "json",
-    "interval": 5,
+    "interval": 15,
     "tooltip": true,
     "on-click": "$HOME/.local/bin/anto-menu background",
     "on-click-right": "$HOME/.local/bin/anto-menu background"

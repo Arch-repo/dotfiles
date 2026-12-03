@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Validate GTK3/GTK4/libadwaita and Qt5/Qt6/Kvantum with private synthetic windows."""
 from pathlib import Path
+from hyprland_test_config import nested_config
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import tempfile
 import time
@@ -13,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(*args, env=None):
-    return subprocess.check_output(list(map(str, args)), env=env, text=True, timeout=10)
+    return subprocess.check_output(list(map(str, args)), env=env, text=True)
 
 
 def main():
@@ -32,6 +34,9 @@ def main():
         if name == 'gtk4plain':
             flags.append('-DANTO_PLAIN_GTK4')
         subprocess.run([compiler, '-w', '-fPIC', str(ROOT / 'support/tests/toolkit' / source), '-o', str(binaries / ('anto-toolkit-' + name)), *flags], check=True)
+    original = json.loads(run('hyprctl', '-j', 'activeworkspace'))['name']
+    occupied = {w['id'] for w in json.loads(run('hyprctl', '-j', 'workspaces')) if w['windows']}
+    workspace = next(i for i in range(51, 80) if i not in occupied)
     report = {}
     processes = []
     with tempfile.TemporaryDirectory(prefix='anto-toolkit-wayland-') as folder:
@@ -39,19 +44,30 @@ def main():
         saved = temp / 'environment.json'
         save = temp / 'save.py'
         save.write_text('import os,json,pathlib\npathlib.Path(' + repr(str(saved)) + ').write_text(json.dumps({k:os.environ.get(k,"") for k in ["WAYLAND_DISPLAY","HYPRLAND_INSTANCE_SIGNATURE","DBUS_SESSION_BUS_ADDRESS"]}))\n')
-        config = temp / 'hyprland.conf'
-        config.write_text('monitor = ,1280x800,0x0,1\nanimations {\n enabled = false\n}\ngeneral {\n border_size = 0\n}\n'
-                          + f'source = {Path.home()}/.config/anto426-local/hypr/glass-loader.conf\nsource = {ROOT}/.config/hypr/conf/glass.conf\nsource = {ROOT}/.config/hypr/conf/windowrule.conf\n'
-                          + 'windowrule = float on, match:class ^anto-toolkit-.*$\nwindowrule = center on, match:class ^anto-toolkit-.*$\nwindowrule = size 900 580, match:class ^anto-toolkit-.*$\n'
-                          + f'exec-once = python3 {save}\n')
+        config = temp / 'hyprland.lua'
+        config.write_text(nested_config(save, rules=['float on, match:class ^anto-toolkit-.*$', 'center on, match:class ^anto-toolkit-.*$', 'size 900 580, match:class ^anto-toolkit-.*$'], windows=True))
         with (ROOT / 'build/toolkit-theme-runtime.log').open('w') as log:
+            run('hyprctl', 'dispatch', 'workspace', workspace)
             try:
-                compositor = subprocess.Popen(['dbus-run-session', '--', 'Hyprland', '--config', str(config)], env=dict(os.environ, HYPRLAND_NO_RT='1', HYPRLAND_NO_SD_VARS='1'), stdout=log, stderr=log)
+                compositor = subprocess.Popen(['dbus-run-session', '--', 'Hyprland', '--config', str(config)], env=dict(os.environ, HYPRLAND_NO_RT='1'), stdout=log, stderr=log)
                 processes.append(compositor)
                 deadline = time.monotonic() + 12
                 while not saved.exists() and compositor.poll() is None and time.monotonic() < deadline:
                     time.sleep(.1)
                 assert saved.exists(), 'Private compositor did not start'
+                # The outer Wayland host must not resize when the user opens
+                # another application while these independent fixtures run.
+                for host in json.loads(run('hyprctl', '-j', 'clients')):
+                    if host['class'] == 'aquamarine':
+                        commandline = Path(f"/proc/{host['pid']}/cmdline").read_bytes()
+                        if str(config).encode() in commandline:
+                            address = 'address:' + host['address']
+                            run('hyprctl', 'dispatch', 'setfloating', address)
+                            run('hyprctl', 'dispatch', 'resizewindowpixel', 'exact 1280 800,' + address)
+                            parent = next(m for m in json.loads(run('hyprctl', '-j', 'monitors')) if m['id'] == host['monitor'])
+                            left = parent['x'] + int((parent['width'] / parent['scale'] - 1280) / 2)
+                            top = parent['y'] + int((parent['height'] / parent['scale'] - 800) / 2)
+                            run('hyprctl', 'dispatch', 'movewindowpixel', f'exact {left} {top},' + address)
                 child = dict(os.environ, **json.loads(saved.read_text()), HOME=str(temp), XDG_CONFIG_HOME=str(temp / '.config'), XDG_DATA_HOME=str(temp / '.local/share'), XDG_CACHE_HOME=str(temp / '.cache'), XDG_STATE_HOME=str(temp / '.local/state'), GDK_BACKEND='wayland', GTK_A11Y='none', GSETTINGS_BACKEND='keyfile', QT_QPA_PLATFORM='wayland', QT_QPA_PLATFORMTHEME='qt5ct', QT_STYLE_OVERRIDE='kvantum', ANTO426_UNDERLAY_CONTROL=str(temp / 'phase'))
                 child.pop('DISPLAY', None)
                 child.pop('QT_STYLE_OVERRIDE', None)
@@ -60,18 +76,6 @@ def main():
                 child['QML_IMPORT_PATH'] = str(temp / '.local/share/anto-desktop/qml')
                 child['QML2_IMPORT_PATH'] = child['QML_IMPORT_PATH']
                 child['QT_QUICK_CONTROLS_STYLE_PATH'] = child['QML_IMPORT_PATH']
-                def hypr(*args):
-                    return run('hyprctl', *args, env=child)
-                # An invisible outer workspace stops Wayland frame callbacks.
-                # A private headless output keeps actual GPU composition running
-                # while the user works, without touching the user's workspaces.
-                connector = 'ANTO-THEME-TEST'
-                hypr('output', 'create', 'headless', connector)
-                for monitor in json.loads(hypr('-j', 'monitors')):
-                    if monitor['name'] != connector:
-                        hypr('output', 'remove', monitor['name'])
-                hypr('dispatch', 'focusmonitor', connector)
-                child['ANTO426_TARGET_MONITOR'] = connector
                 palette = ROOT / 'build/upstreams/vscodetheme/palette/default.json'
                 for kind in ('gtk', 'qt'):
                     artifact = temp / (kind + '-theme')
@@ -79,9 +83,17 @@ def main():
                     subprocess.run(['python3', str(ROOT / 'support/compat/app_themes.py'), kind, str(artifact), str(palette)], env=child, stdout=log, stderr=log, check=True)
                 run('gsettings', 'set', 'org.gnome.desktop.interface', 'gtk-theme', 'anto426', env=child)
                 run('gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'prefer-dark', env=child)
+                def hypr(*args):
+                    return run('hyprctl', *args, env=child)
                 time.sleep(.5)
                 assert not hypr('configerrors').strip(), hypr('configerrors')
+                monitors = json.loads(hypr('-j', 'monitors'))
+                connector = monitors[-1]['name']
+                for monitor in monitors[:-1]:
+                    hypr('output', 'remove', monitor['name'])
+                hypr('dispatch', 'focusmonitor', connector)
                 hypr('dismissnotify')
+                child['ANTO426_TARGET_MONITOR'] = connector
                 (temp / 'phase').write_text('0')
                 underlay = subprocess.Popen([str(ROOT / 'build/live-underlay-fixture')], env=child, stdout=log, stderr=log)
                 processes.append(underlay)
@@ -97,6 +109,9 @@ def main():
                     if name == 'nemo':
                         command = ['nemo', '--no-desktop', str(sample)]
                     if name == 'libreoffice':
+                        if not shutil.which('libreoffice'):
+                            report[name] = {'skipped': 'libreoffice not installed'}
+                            continue
                         profile = temp / '.config/libreoffice/4'
                         command = ['libreoffice', '--nologo', '--norestore', '-env:UserInstallation=' + profile.as_uri()]
                     if name.startswith('gtk'):
@@ -159,7 +174,7 @@ def main():
                         (temp / 'phase').write_text(phase)
                         time.sleep(.35)
                         screenshot = temp / (name + phase + '.png')
-                        subprocess.run(['grim', '-o', connector, str(screenshot)], env=child, check=True, stdout=log, stderr=log, timeout=10)
+                        subprocess.run(['grim', '-o', connector, str(screenshot)], env=child, check=True, stdout=log, stderr=log)
                         images.append(Image.open(screenshot).convert('RGB'))
                     difference = ImageStat.Stat(ImageChops.difference(images[0].crop(probe), images[1].crop(probe))).mean
                     values['backgroundResponse'] = round(sum(difference) / 3, 2)
@@ -187,6 +202,8 @@ def main():
                 for process in reversed(processes):
                     if process.poll() is None:
                         process.terminate(); process.wait(timeout=4)
+                if json.loads(run('hyprctl', '-j', 'activeworkspace'))['id'] == workspace:
+                    run('hyprctl', 'dispatch', 'workspace', original)
 
 
 if __name__ == '__main__':

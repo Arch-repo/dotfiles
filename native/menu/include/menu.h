@@ -21,6 +21,9 @@ struct _MenuApp {
     GtkWindow *window;
     GtkWidget *overlay;
     GtkWidget *deck;
+    GtkWidget *window_motion;
+    GtkWidget *header_motion;
+    GtkWidget *content_motion;
     GtkWidget *context_rail;
     GtkWidget *panel;
     GtkWidget *nav_rail;
@@ -57,7 +60,13 @@ struct _MenuApp {
     guint grid_columns;
     guint clock_source;
     guint status_source;
+    guint present_source;
+    guint scroll_source;
     gboolean closing;
+    gboolean opening_pending;
+    gboolean closing_animation;
+    gboolean close_ready;
+    gboolean in_close_request;
     AntoQuery *summary;
     char *desktop_snapshot;
     MenuLive *live;
@@ -80,6 +89,9 @@ gboolean menu_known_page(const char *page);
 void menu_print_pages(void);
 void menu_back(MenuApp *app);
 void menu_close(MenuApp *app);
+void menu_motion_present(MenuApp *app);
+void menu_motion_close(MenuApp *app);
+void menu_motion_cancel(MenuApp *app);
 
 void menu_page_begin(MenuApp *app, const char *icon, const char *title,
                      const char *subtitle, const char *placeholder);

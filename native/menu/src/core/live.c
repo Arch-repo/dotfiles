@@ -336,9 +336,9 @@ static void session_bus_ready(GObject *object, GAsyncResult *result,
         G_DBUS_SIGNAL_FLAGS_NONE, mpris_owner_changed, live_ref(live),
         live_unref);
     live->swaync_subscription = g_dbus_connection_signal_subscribe(
-        live->session_bus, "org.erikreider.swaync",
-        "org.erikreider.swaync.cc", NULL,
-        "/org/erikreider/swaync/cc", NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+        live->session_bus, "org.anto426.Bar",
+        "org.anto426.Bar", "Changed",
+        "/org/anto426/Bar", NULL, G_DBUS_SIGNAL_FLAGS_NONE,
         swaync_changed, live_ref(live), live_unref);
     live_unref(live);
 }

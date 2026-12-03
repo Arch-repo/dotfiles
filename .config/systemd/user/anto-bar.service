@@ -1,0 +1,16 @@
+[Unit]
+Description=Anto Island native desktop bar and notifications
+After=graphical-session.target
+PartOf=graphical-session.target
+Conflicts=swaync.service anto426-notifications.service
+
+[Service]
+Type=dbus
+BusName=org.anto426.Bar
+ExecStart=%h/.local/bin/anto-bar
+Restart=on-failure
+RestartSec=3
+Environment=GDK_BACKEND=wayland
+
+[Install]
+WantedBy=graphical-session.target

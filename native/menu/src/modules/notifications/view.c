@@ -39,10 +39,10 @@ void menu_show_notifications(MenuApp *app) {
     menu_page_begin(
         app, "preferences-system-notifications-symbolic", "Notifiche",
         "Cronologia e modalità Non disturbare",
-        "Cerca un controllo notifiche…");
+        "Cerca app, testo o controlli…");
     menu_add_item(
         app, "preferences-system-notifications-symbolic",
-        "Apri centro notifiche", "Cronologia completa di SwayNC",
+        "Apri centro notifiche", "Notifiche attive, gruppi e risposte",
         "0", anto_notifications_open, NULL, NULL);
     GtkListBoxRow *open =
         gtk_list_box_get_row_at_index(GTK_LIST_BOX(app->list), 0);
@@ -91,10 +91,29 @@ void menu_show_notifications(MenuApp *app) {
             anto_notifications_find(live->clear_row, "item-badge", FALSE);
     }
 
+    menu_add_section(app, "Concentrazione");
+    menu_add_backend_item(app, "alarm-symbolic", "Pausa per 30 minuti",
+        "Riattiva automaticamente i banner alla scadenza", "30 MIN",
+        "notifications", "snooze", "30", NULL, TRUE);
+    menu_add_backend_item(app, "alarm-symbolic", "Pausa per un’ora",
+        "La cronologia continua a raccogliere le notifiche", "1 ORA",
+        "notifications", "snooze", "60", NULL, TRUE);
+    menu_add_backend_item(app, "notifications-symbolic", "Riprendi notifiche",
+        "Annulla la pausa e riattiva subito i banner", NULL,
+        "notifications", "resume", NULL, NULL, TRUE);
+    menu_add_section(app, "Archivio locale · ultimi 30 giorni");
+    menu_add_backend_item(app, "edit-clear-all-symbolic", "Svuota archivio locale",
+        "Elimina le notifiche salvate, anche quelle già chiuse", NULL,
+        "notifications", "history-clear", NULL, NULL, TRUE);
+
     menu_set_footer(
         app,
-        "Stato aggiornato dagli eventi SwayNC  ·  nessun refresh della pagina");
+        "Cerca nel testo · apri una notifica per leggerla e copiarla · massimo 500 elementi");
     live->mounted = TRUE;
     anto_notifications_apply(live);
     anto_notifications_refresh_start(live);
+    /* A page rebuild needs the cached history rendered into the new rows. */
+    anto_query_close(live->history_query);
+    g_clear_object(&live->history_query);
+    anto_notifications_history_start(live);
 }

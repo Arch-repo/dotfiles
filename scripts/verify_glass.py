@@ -6,6 +6,7 @@ Only the test session receives synthetic notifications. The original workspace
 is restored, and production wallpaper/settings/notification history stay intact.
 """
 from pathlib import Path
+from hyprland_test_config import nested_config
 from datetime import date
 import json
 import os
@@ -27,13 +28,12 @@ def main():
     env_file = folder / 'environment.json'
     save = folder / 'saveenv.py'
     save.write_text('import json,os,pathlib\npathlib.Path(' + repr(str(env_file)) + ').write_text(json.dumps({key:os.environ.get(key, "") for key in ["WAYLAND_DISPLAY","HYPRLAND_INSTANCE_SIGNATURE","DBUS_SESSION_BUS_ADDRESS"]}))\n')
-    config = folder / 'hyprland.conf'
-    base = ('monitor = , 1280x800, 0x0, 1\ngeneral {\n border_size = 0\n}\n'
-            'animations {\n enabled = false\n}\n')
-    base += f'source = {Path.home()}/.config/anto426-local/hypr/glass-loader.conf\nsource = {ROOT}/.config/hypr/conf/glass.conf\nexec-once = python3 {save}\n'
-    base += f'source = {LOCAL}/share/anto-desktop/terminal-hypr.conf\n'
-    base += 'windowrule = float on, match:class ^com[.]mitchellh[.]ghostty$\nwindowrule = center on, match:class ^com[.]mitchellh[.]ghostty$\nwindowrule = size 900 580, match:class ^com[.]mitchellh[.]ghostty$\n'
-    config.write_text(base)
+    config = folder / 'hyprland.lua'
+    config.write_text(nested_config(save, rules=[
+        'float on, match:class ^com[.]mitchellh[.]ghostty$',
+        'center on, match:class ^com[.]mitchellh[.]ghostty$',
+        'size 900 580, match:class ^com[.]mitchellh[.]ghostty$',
+    ]))
     original = json.loads(run('hyprctl', '-j', 'activeworkspace'))['name']
     occupied = {item['id'] for item in json.loads(run('hyprctl', '-j', 'workspaces')) if item['windows']}
     workspace = next(item for item in range(51, 80) if item not in occupied)

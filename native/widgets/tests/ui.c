@@ -3,6 +3,39 @@
 #include <gtk4-layer-shell.h>
 static guint calls;
 static gboolean playing = TRUE;
+static void spectrum_changed(WidgetStore *store, guint fields, gpointer data) {
+  (void)store;
+  if (fields & W_CHANGED_SPECTRUM)
+    (*(guint *)data)++;
+}
+static void spectrum_data(void) {
+  g_autoptr(WidgetStore) store = widget_store_new();
+  guint changes = 0;
+  g_signal_connect(store, "changed", G_CALLBACK(spectrum_changed), &changes);
+  for (int i = 0; i < 60; i++)
+    widget_spectrum_parse(store, "0;0;0;");
+  g_assert_cmpuint(changes, ==, 0);
+  widget_spectrum_parse(store, "1000;500;250;");
+  g_assert_cmpuint(changes, ==, 1);
+  g_assert_cmpfloat(store->bars[0], ==, 1.0);
+  g_assert_cmpfloat(store->bars[1], ==, .5);
+  g_assert_cmpfloat(store->bars[2], ==, .25);
+  g_assert_cmpfloat(store->bars[3], ==, 0);
+  widget_spectrum_parse(store, "1000;500;250;");
+  g_assert_cmpuint(changes, ==, 1);
+  widget_spectrum_parse(store, "nan;inf;invalid;-50;2000;");
+  g_assert_cmpuint(changes, ==, 2);
+  g_assert_cmpfloat(store->bars[0], ==, 0);
+  g_assert_cmpfloat(store->bars[1], ==, 0);
+  g_assert_cmpfloat(store->bars[2], ==, 0);
+  g_assert_cmpfloat(store->bars[3], ==, 0);
+  g_assert_cmpfloat(store->bars[4], ==, 1);
+  widget_spectrum_parse(store, "0;");
+  g_assert_cmpuint(changes, ==, 3);
+  for (int i = 0; i < 60; i++)
+    widget_spectrum_parse(store, "0;");
+  g_assert_cmpuint(changes, ==, 3);
+}
 static void settle(int ms) {
   gint64 until = g_get_monotonic_time() + ms * 1000;
   while (g_get_monotonic_time() < until) {
@@ -79,6 +112,7 @@ static void capture(void) {
 int main(void) {
   if (!gtk_init_check())
     return 77;
+  spectrum_data();
   g_autoptr(GDBusConnection) bus =
       g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
   g_assert_nonnull(bus);

@@ -8,9 +8,9 @@
     "accent": "#ed94b8",
     "actionForeground": "#231e29",
     "error": "#ed8796",
-    "backgroundResponse": 34.43,
-    "glassDraws": 10,
-    "liveSamples": 3,
+    "backgroundResponse": 110.83,
+    "glassDraws": 8,
+    "liveSamples": 2,
     "passed": true
   },
   "gtk4": {
@@ -22,7 +22,7 @@
     "accent": "#ed94b8",
     "actionForeground": "#231e29",
     "error": "#ed8796",
-    "backgroundResponse": 34.43,
+    "backgroundResponse": 86.0,
     "glassDraws": 8,
     "liveSamples": 2,
     "passed": true
@@ -36,9 +36,9 @@
     "accent": "#ed94b8",
     "actionForeground": "#231e29",
     "error": "#ed8796",
-    "backgroundResponse": 34.43,
-    "glassDraws": 52,
-    "liveSamples": 27,
+    "backgroundResponse": 86.0,
+    "glassDraws": 118,
+    "liveSamples": 58,
     "passed": true
   },
   "qt5": {
@@ -58,9 +58,9 @@
     "toolkit": "Qt5",
     "translucentBackground": true,
     "version": "5.15.19",
-    "backgroundResponse": 22.46,
-    "glassDraws": 18,
-    "liveSamples": 8,
+    "backgroundResponse": 139.0,
+    "glassDraws": 15,
+    "liveSamples": 6,
     "passed": true
   },
   "qt6": {
@@ -80,10 +80,10 @@
     "style": "QStyleSheetStyle",
     "toolkit": "Qt6",
     "translucentBackground": true,
-    "version": "6.11.2",
-    "backgroundResponse": 34.43,
-    "glassDraws": 12,
-    "liveSamples": 4,
+    "version": "6.12.1",
+    "backgroundResponse": 139.0,
+    "glassDraws": 8,
+    "liveSamples": 2,
     "passed": true
   },
   "quick5": {
@@ -104,7 +104,7 @@
     "toolkit": "QtQuick5",
     "version": "5.15.19",
     "windowAlpha": 0.4588235294117647,
-    "backgroundResponse": 34.43,
+    "backgroundResponse": 139.0,
     "glassDraws": 12,
     "liveSamples": 4,
     "passed": true
@@ -126,9 +126,9 @@
     "style": "Anto426",
     "switchPointer": true,
     "toolkit": "QtQuick6",
-    "version": "6.11.2",
+    "version": "6.12.1",
     "windowAlpha": 0.4588235318660736,
-    "backgroundResponse": 34.43,
+    "backgroundResponse": 86.0,
     "glassDraws": 12,
     "liveSamples": 4,
     "passed": true
@@ -136,24 +136,18 @@
   "nemo": {
     "toolkit": "GTK3/Nemo",
     "backgroundResponse": 31.7,
-    "glassDraws": 10,
-    "liveSamples": 3,
-    "passed": true
-  },
-  "libreoffice": {
-    "toolkit": "GTK3/LibreOffice VCL",
-    "nativeCanvasAlpha": false,
-    "compositorTranslucency": true,
-    "backgroundResponse": 12.19,
     "glassDraws": 8,
     "liveSamples": 2,
     "passed": true
   },
+  "libreoffice": {
+    "skipped": "libreoffice not installed"
+  },
   "versions": {
     "gtk+-3.0": "3.24.52",
-    "gtk4": "4.22.5",
-    "libadwaita-1": "1.9.4",
+    "gtk4": "4.24.2",
+    "libadwaita-1": "1.10.0",
     "Qt5Widgets": "5.15.19",
-    "Qt6Widgets": "6.11.2"
+    "Qt6Widgets": "6.12.1"
   }
 }

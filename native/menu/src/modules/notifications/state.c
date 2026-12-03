@@ -17,6 +17,7 @@ GtkWidget *anto_notifications_find(GtkWidget *root, const char *css_class,
 void anto_notifications_live_free(gpointer data) {
     NotificationsLive *live = data;
     if (!live) return;
+    if (live->history_refresh) g_source_remove(live->history_refresh);
     if (live->toggle_cancellable)
         g_cancellable_cancel(live->toggle_cancellable);
     if (live->toggle_process)
@@ -31,6 +32,8 @@ void anto_notifications_live_free(gpointer data) {
     g_clear_object(&live->clear_cancellable);
     anto_query_close(live->query);
     g_clear_object(&live->query);
+    anto_query_close(live->history_query);
+    g_clear_object(&live->history_query);
     g_free(live);
 }
 
@@ -52,23 +55,23 @@ void anto_notifications_apply(NotificationsLive *live) {
 
     g_autofree char *page_status = live->state_known
         ? g_strdup_printf(
-              "%u %s in cronologia · %s",
+              "%u %s attive · %s",
               live->count,
               live->count == 1 ? "notifica" : "notifiche",
               live->enabled ? "Non disturbare attivo"
                             : "banner abilitati")
         : g_strdup_printf(
-              "%u %s in cronologia · sincronizzazione stato…",
+              "%u %s attive · sincronizzazione stato…",
               live->count,
               live->count == 1 ? "notifica" : "notifiche");
     anto_notifications_set_label(live->app->page_subtitle, page_status);
 
     g_autofree char *history = live->count
         ? g_strdup_printf(
-              "%u %s nella cronologia",
+              "%u %s attive nell’isola",
               live->count,
               live->count == 1 ? "notifica" : "notifiche")
-        : g_strdup("La cronologia è vuota");
+        : g_strdup("Apri notifiche e archivio nell’isola");
     anto_notifications_set_label(live->open_subtitle, history);
     g_autofree char *count_text = g_strdup_printf("%u", live->count);
     anto_notifications_set_label(live->open_badge, count_text);
@@ -131,7 +134,7 @@ void anto_notifications_apply(NotificationsLive *live) {
 
     g_autofree char *clear_detail = live->count
         ? g_strdup_printf(
-              "Rimuove %u %s dalla cronologia",
+              "Chiude %u %s attive",
               live->count,
               live->count == 1 ? "notifica" : "notifiche")
         : g_strdup("Nessuna notifica da rimuovere");
@@ -155,11 +158,7 @@ void anto_notifications_pending_free(NotificationsPending *pending) {
 
 void anto_notifications_open(MenuApp *app, gpointer data) {
     (void)data;
-    const char *argv[] = {
-        "/usr/bin/timeout", "--kill-after=1", "3",
-        "swaync-client", "-op", "-sw", NULL,
-    };
-    menu_spawn(app, argv, TRUE);
+    menu_spawn_backend(app, "notifications", "open", NULL, NULL, TRUE);
 }
 
 void anto_notifications_clear_finished(GObject *object,
@@ -206,9 +205,10 @@ void anto_notifications_clear(MenuApp *app, gpointer data) {
         live->count == 0)
         return;
 
+    g_autofree char *backend = menu_backend_path();
     const char *argv[] = {
         "/usr/bin/timeout", "--kill-after=1", "3",
-        "swaync-client", "-C", "-sw", NULL,
+        backend, "notifications", "clear", NULL,
     };
     g_autoptr(GError) error = NULL;
     live->clear_process = g_subprocess_newv(
@@ -271,9 +271,21 @@ void anto_notifications_refresh_start(NotificationsLive *live) {
 }
 
 
+static gboolean refresh_history(gpointer data) {
+    NotificationsLive *live = data;
+    live->history_refresh = 0;
+    if (!live->app->closing && !g_strcmp0(live->app->current_page, "notifications"))
+        anto_notifications_history_start(live);
+    return G_SOURCE_REMOVE;
+}
+
 void menu_notifications_live_event(MenuApp *app) {
     if (!app || !app->window ||
         g_strcmp0(app->current_page, "notifications") != 0)
         return;
-    anto_notifications_refresh_start(anto_notifications_live_get(app));
+    NotificationsLive *live = anto_notifications_live_get(app);
+    anto_notifications_refresh_start(live);
+    /* The archive commits the Notify reply just after SwayNC emits its event. */
+    if (live->history_refresh) g_source_remove(live->history_refresh);
+    live->history_refresh = g_timeout_add(250, refresh_history, live);
 }

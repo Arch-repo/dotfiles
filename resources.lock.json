@@ -3,8 +3,8 @@
   "revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
   "glass": {
     "repository": "https://github.com/hyprnux/hyprglass.git",
-    "revision": "0ec4118fa7f6ddda73a90a52066c8a9b2fbf844d",
-    "hyprland_revision": "efb50993780079460b0cbed1363e2166a2de1d9f",
+    "revision": "309fffbbbbaac5f1c32791594d4e6e2d73d4ceca",
+    "hyprland_revision": "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947",
     "patch": "support/patches/hyprglass-layer-shape.patch"
   },
   "ocr": [
@@ -60,17 +60,17 @@
     },
     "obsidian-theme": {
       "repository": "Arch-repo/obsidian-theme",
-      "revision": "16c885921aaf766c7c73e996c19fa257b0c6ffc0",
+      "revision": "06b60c2cfaf6e4fe7f04e9c7aa3f12442654da43",
       "files": [
         {
           "path": "manifest.json",
           "filename": "manifest.json",
-          "sha256": "9e8e825732f47a5312f9bb9467147c23d4022cda2f70b0ad569b30db71b30b9f"
+          "sha256": "85c6107f8a25171360dc61e67e3d29e21a278026303e874b715caebbb00ed545"
         },
         {
           "path": "theme.css",
           "filename": "theme.css",
-          "sha256": "0ce33bc0b8ef897c8d91f16d76d6a5b309556fc4ae6dafcc97bc94821d7cc4a1"
+          "sha256": "a0f5bb12435d9ddf53c13b76a13ce278fb94a1eeaa785a1259e8ca548aae110d"
         },
         {
           "path": "palette/template.css",
@@ -178,17 +178,17 @@
     },
     "zen-browser": {
       "repository": "Arch-repo/zen-browser",
-      "revision": "a3765069ffd4e42994c911c0a58a781d80fd71c8",
+      "revision": "d7ea640ee2ceec8f0d4a2dbe02d48ea85ff1822c",
       "files": [
         {
           "path": "palette/render.py",
           "filename": "render.py",
-          "sha256": "7835bd6d7dc6500bf2d9c55411efe74c065da529e9dc98deacd1bedb33cc2a1d"
+          "sha256": "1d43af7a6a77100af09d62ff6bb95062c01abf3c75a41ecb6714a20045fa3bbb"
         },
         {
           "path": "palette/roles.css.in",
           "filename": "roles.css.in",
-          "sha256": "b72f3763fa0978899f8e9e490321e3bdd3464743abf588c50cd5fcda508273d8"
+          "sha256": "9264503ce9cf9ab9537ccda1325ea081075a3e0e696a16fb40e103565575c158"
         },
         {
           "path": "palette/chrome.css.in",

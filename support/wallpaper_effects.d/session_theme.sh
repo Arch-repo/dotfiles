@@ -46,8 +46,8 @@ write_color_files() {
 @define-color orange     $orange;
 @define-color yellow     $yellow;
 @define-color green      $green;
-@define-color blue       @accent;
-@define-color cyan       @muted;
+@define-color blue       ${blue:-$accent};
+@define-color cyan       ${cyan:-$muted};
 @define-color gray       $gray;
 EOF
 
@@ -90,8 +90,8 @@ EOF
     orange: $orange;
     yellow: $yellow;
     green: $green;
-    blue: @accent;
-    cyan: @muted;
+    blue: ${blue:-$accent};
+    cyan: ${cyan:-$muted};
     gray: $gray;
 
     active-background: @select;
@@ -185,6 +185,7 @@ EOF
 }
 
 write_terminal_theme() {
+    local blue="${blue:-$accent}" cyan="${cyan:-$muted}"
     # The named Ghostty theme is a static fallback. Runtime colors live only
     # in the machine-local include so wallpaper changes never rewrite dotfiles.
     # Ghostty watches all loaded config files, so writing here triggers hot-reload.
@@ -194,17 +195,17 @@ palette = 0=${background#\#}
 palette = 1=${red#\#}
 palette = 2=${green#\#}
 palette = 3=${yellow#\#}
-palette = 4=${accent#\#}
+palette = 4=${blue#\#}
 palette = 5=${pink#\#}
-palette = 6=${muted#\#}
+palette = 6=${cyan#\#}
 palette = 7=${foreground#\#}
 palette = 8=${gray#\#}
 palette = 9=${red#\#}
 palette = 10=${green#\#}
 palette = 11=${yellow#\#}
-palette = 12=${accent#\#}
+palette = 12=${blue#\#}
 palette = 13=${purple#\#}
-palette = 14=${muted#\#}
+palette = 14=${cyan#\#}
 palette = 15=ffffff
 background = ${background#\#}
 foreground = ${foreground#\#}

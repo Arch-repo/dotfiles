@@ -11,9 +11,9 @@ set(DESIGN_DIR ${CMAKE_BINARY_DIR}/design)
 execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/design.py ${DESIGN_DIR}
   COMMAND_ERROR_IS_FATAL ANY)
 file(GLOB DESIGN_INPUTS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/native/menu/assets/components/*.css.in
-  ${CMAKE_SOURCE_DIR}/native/menu/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/shell/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/common/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/widgets/assets/*.css.in)
+  ${CMAKE_SOURCE_DIR}/native/menu/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/shell/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/common/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/bar/assets/*.css.in ${CMAKE_SOURCE_DIR}/native/widgets/assets/*.css.in)
 add_custom_command(OUTPUT ${DESIGN_DIR}/design_tokens.h ${DESIGN_DIR}/design.css ${DESIGN_DIR}/primitives.css ${DESIGN_DIR}/menu.css ${DESIGN_DIR}/application-material.json
-  ${DESIGN_DIR}/widgets.css ${DESIGN_DIR}/wallpaper.css ${DESIGN_DIR}/osd.css ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/waybar.css ${DESIGN_DIR}/swaync.css
+  ${DESIGN_DIR}/widgets.css ${DESIGN_DIR}/wallpaper.css ${DESIGN_DIR}/osd.css ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/bar.css ${DESIGN_DIR}/swaync.css ${DESIGN_DIR}/island.css
   ${DESIGN_DIR}/terminal.conf ${DESIGN_DIR}/terminal-hypr.conf ${DESIGN_DIR}/Tokens.qml
   ${DESIGN_DIR}/hyprlock.conf ${DESIGN_DIR}/hyprlock-defaults.conf
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/design.py ${DESIGN_DIR}
@@ -44,7 +44,7 @@ foreach(protocol ext-background-effect-v1 hyprglass-item-v1)
     DEPENDS ${xml} VERBATIM)
   list(APPEND GLASS_PROTOCOLS ${header} ${code})
 endforeach()
-add_library(anto-gtk STATIC native/common/src/calendar_data.c native/common/src/monitor.c native/common/src/frontend.c native/common/src/size_bin.c native/common/src/palette.c native/common/src/glass.c native/common/src/ui/base.c native/common/src/ui/text.c native/common/src/ui/controls.c native/common/src/ui/surfaces.c native/common/src/ui/calendar.c native/common/src/query.c ${GLASS_PROTOCOLS})
+add_library(anto-gtk STATIC native/common/src/calendar_data.c native/common/src/monitor.c native/common/src/frontend.c native/common/src/size_bin.c native/common/src/motion.c native/common/src/palette.c native/common/src/glass.c native/common/src/ui/base.c native/common/src/ui/text.c native/common/src/ui/controls.c native/common/src/ui/surfaces.c native/common/src/ui/calendar.c native/common/src/query.c ${GLASS_PROTOCOLS})
 target_include_directories(anto-gtk PUBLIC native/common/include)
 target_include_directories(anto-gtk PUBLIC ${DESIGN_DIR})
 add_dependencies(anto-gtk anto-design)
@@ -62,7 +62,7 @@ foreach(page IN LISTS MENU_PAGES)
   endforeach()
 endforeach()
 add_library(anto-menu-ui STATIC ${MENU_SOURCES})
-target_sources(anto-menu-ui PRIVATE native/menu/src/ui/sidebar.c native/menu/src/ui/header.c
+target_sources(anto-menu-ui PRIVATE native/menu/src/modules/notifications/history.c native/menu/src/ui/sidebar.c native/menu/src/ui/header.c
   native/menu/src/ui/content.c native/menu/src/ui/status.c native/menu/src/ui/bindings.c
   native/menu/src/ui/rows.c native/menu/src/ui/tiles.c native/menu/src/ui/sliders.c)
 target_include_directories(anto-menu-ui PUBLIC native/menu/include PRIVATE native/menu/src/core native/menu/src/ui)
@@ -126,13 +126,21 @@ target_link_libraries(media-marquee PRIVATE PkgConfig::CORE)
 
 add_executable(anto-osd native/osd/main.cpp native/osd/view.cpp native/osd/actions.cpp)
 target_link_libraries(anto-osd PRIVATE anto-gtk)
+pkg_check_modules(SQLITE REQUIRED IMPORTED_TARGET sqlite3)
+add_executable(anto-bar native/bar/main.cpp native/bar/view.cpp native/bar/model.cpp native/bar/notifications.cpp native/bar/space.cpp)
+target_link_libraries(anto-bar PRIVATE anto-widget-engine anto-gtk PkgConfig::SQLITE)
+install(TARGETS anto-bar RUNTIME DESTINATION bin COMPONENT bar)
+install(FILES ${DESIGN_DIR}/island.css ${DESIGN_DIR}/widgets.css DESTINATION share/anto-desktop COMPONENT bar)
+configure_file(native/bar/org.freedesktop.Notifications.service.in ${CMAKE_BINARY_DIR}/org.freedesktop.Notifications.service @ONLY)
+install(FILES ${CMAKE_BINARY_DIR}/org.freedesktop.Notifications.service DESTINATION share/dbus-1/services COMPONENT bar)
 
 install(TARGETS anto-menu anto-wallpaper anto-osd RUNTIME DESTINATION bin)
 install(TARGETS anto-menu-backend RUNTIME DESTINATION libexec/anto-menu)
 install(TARGETS anto-wallpaper-core anto-widgets anto-calendar anto-keyboard-status workspace-triad media-marquee RUNTIME DESTINATION libexec/anto426)
+install(PROGRAMS support/compat/notifications.py DESTINATION libexec/anto426 RENAME anto-notifications)
 install(FILES native/menu/assets/tokens.css DESTINATION share/anto-desktop)
 install(FILES ${DESIGN_DIR}/design.css ${DESIGN_DIR}/primitives.css ${DESIGN_DIR}/menu.css ${DESIGN_DIR}/widgets.css ${DESIGN_DIR}/wallpaper.css ${DESIGN_DIR}/osd.css
-  ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/waybar.css ${DESIGN_DIR}/swaync.css
+  ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/bar.css ${DESIGN_DIR}/swaync.css ${DESIGN_DIR}/island.css
   ${DESIGN_DIR}/terminal.conf ${DESIGN_DIR}/terminal-hypr.conf
   ${DESIGN_DIR}/application-material.json
   ${DESIGN_DIR}/hyprlock.conf ${DESIGN_DIR}/hyprlock-defaults.conf DESTINATION share/anto-desktop)
@@ -141,6 +149,17 @@ install(FILES ${DESIGN_DIR}/Tokens.qml DESTINATION share/anto-desktop/login)
 install(DIRECTORY native/menu/scripts/actions DESTINATION lib/anto-menu USE_SOURCE_PERMISSIONS)
 
 if(BUILD_TESTING)
+  add_executable(motion-spring-fixture native/common/tests/motion-spring.c)
+  target_link_libraries(motion-spring-fixture PRIVATE anto-gtk)
+  add_test(NAME motion-spring COMMAND motion-spring-fixture)
+  add_executable(bar-space-fixture native/bar/tests/space.cpp)
+  target_include_directories(bar-space-fixture PRIVATE native/bar)
+  target_compile_options(bar-space-fixture PRIVATE -UNDEBUG)
+  add_test(NAME bar-space COMMAND bar-space-fixture)
+  add_executable(motion-ui-fixture native/common/tests/motion-ui.c)
+  target_link_libraries(motion-ui-fixture PRIVATE anto-gtk)
+  add_test(NAME notifications COMMAND dbus-run-session -- /usr/bin/python3 ${CMAKE_SOURCE_DIR}/support/tests/notifications.py)
+  add_test(NAME hyprland-lua COMMAND python3 ${CMAKE_SOURCE_DIR}/support/tests/hyprland_lua_fixture.py)
   add_executable(query-fixture native/common/tests/query.c)
   target_link_libraries(query-fixture PRIVATE anto-gtk)
   add_test(NAME query-lifecycle COMMAND query-fixture)
@@ -174,14 +193,14 @@ if(BUILD_TESTING)
   target_link_libraries(styles-gtk4-fixture PRIVATE PkgConfig::GTK)
   add_dependencies(styles-gtk4-fixture anto-design)
   add_test(NAME styles-gtk4 COMMAND styles-gtk4-fixture ${CMAKE_SOURCE_DIR}/native/menu/assets/tokens.css
-    ${DESIGN_DIR}/design.css ${DESIGN_DIR}/primitives.css ${DESIGN_DIR}/menu.css ${DESIGN_DIR}/widgets.css ${DESIGN_DIR}/wallpaper.css ${DESIGN_DIR}/osd.css ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/swaync.css)
+    ${DESIGN_DIR}/design.css ${DESIGN_DIR}/primitives.css ${DESIGN_DIR}/menu.css ${DESIGN_DIR}/widgets.css ${DESIGN_DIR}/wallpaper.css ${DESIGN_DIR}/osd.css ${DESIGN_DIR}/glass.css ${DESIGN_DIR}/swaync.css ${DESIGN_DIR}/island.css)
   pkg_check_modules(GTK3 QUIET IMPORTED_TARGET gtk+-3.0)
   if(GTK3_FOUND)
     add_executable(styles-gtk3-fixture native/common/tests/styles.c)
     target_link_libraries(styles-gtk3-fixture PRIVATE PkgConfig::GTK3)
     add_dependencies(styles-gtk3-fixture anto-design)
     add_test(NAME styles-gtk3 COMMAND styles-gtk3-fixture ${CMAKE_SOURCE_DIR}/native/menu/assets/tokens.css
-      ${DESIGN_DIR}/design.css ${DESIGN_DIR}/waybar.css)
+      ${DESIGN_DIR}/design.css ${DESIGN_DIR}/bar.css)
   endif()
   add_executable(live-underlay-fixture native/common/tests/live_underlay.c)
   target_link_libraries(live-underlay-fixture PRIVATE PkgConfig::GTK)
@@ -193,7 +212,7 @@ if(BUILD_TESTING)
   target_link_libraries(shell-alpha-fixture PRIVATE anto-gtk)
   add_test(NAME shell-alpha COMMAND python3 ${CMAKE_SOURCE_DIR}/native/common/tests/gtk-isolated.py
     $<TARGET_FILE:shell-alpha-fixture> ${CMAKE_SOURCE_DIR}/native/menu/assets/tokens.css
-    ${DESIGN_DIR}/design.css ${DESIGN_DIR}/waybar.css ${DESIGN_DIR}/swaync.css)
+    ${DESIGN_DIR}/design.css ${DESIGN_DIR}/bar.css ${DESIGN_DIR}/swaync.css)
   add_executable(background-fixture native/wallpaper/tests/apply.cpp)
   target_link_libraries(background-fixture PRIVATE anto-wallpaper-jobs)
   add_test(NAME wallpaper-background COMMAND python3 ${CMAKE_SOURCE_DIR}/native/wallpaper/tests/background.py $<TARGET_FILE:background-fixture>)
@@ -264,6 +283,8 @@ if(BUILD_TESTING)
   target_link_libraries(bluetooth-ui-fixture PRIVATE anto-gtk)
   add_test(NAME static-writers COMMAND bash ${CMAKE_SOURCE_DIR}/native/menu/tests/static-writer-audit.sh)
   add_test(NAME backend COMMAND bash ${CMAKE_SOURCE_DIR}/native/menu/tests/backend-fixture.sh $<TARGET_FILE:anto-menu-backend>)
+  add_test(NAME capture COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/native/menu/tests/capture-fixture.py $<TARGET_FILE:anto-menu-backend> $<TARGET_FILE:anto-menu>)
+  add_test(NAME palette-contrast COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/native/wallpaper/tests/palette.py $<TARGET_FILE:anto-wallpaper-core>)
   add_test(NAME service-contracts COMMAND python3 ${CMAKE_SOURCE_DIR}/native/menu/tests/service-contracts.py $<TARGET_FILE:anto-menu-backend>)
   add_test(NAME calendar-display COMMAND bash ${CMAKE_SOURCE_DIR}/native/menu/tests/calendar-display-fixture.sh $<TARGET_FILE:anto-menu-backend>)
   add_test(NAME bluetooth COMMAND python3 ${CMAKE_SOURCE_DIR}/native/menu/tests/bluetooth-bluez-fixture.py $<TARGET_FILE:anto-menu-backend> $<TARGET_FILE:bluetooth-ui-fixture> ${CMAKE_SOURCE_DIR}/native/menu/tests/fixtures/bluetooth-ui-backend.sh)

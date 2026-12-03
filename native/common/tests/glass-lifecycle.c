@@ -58,6 +58,8 @@ int main(void) {
         gtk_overlay_set_child(GTK_OVERLAY(root), anto_ui_stack(GTK_ORIENTATION_VERTICAL, 0, NULL));
         gtk_overlay_add_overlay(GTK_OVERLAY(root), panel);
         gtk_window_set_child(GTK_WINDOW(window), root);
+        /* Binding must also work when GTK already owns a realized surface. */
+        if (iteration == 1) gtk_widget_realize(window);
         anto_glass_bind(GTK_WINDOW(window), panel, ANTO_RADIUS_PANEL);
         gtk_window_present(GTK_WINDOW(window));
         settle();

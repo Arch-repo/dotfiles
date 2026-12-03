@@ -43,7 +43,66 @@ static int background(int argc, char **argv) {
     return hypr_query("clients", "CLIENTS");
 }
 static int notifications(int argc, char **argv) {
-    (void)argc; (void)argv;
+    if (!strcmp(argv[0], "snooze") &&
+        strcmp(argv[1], "15") && strcmp(argv[1], "30") &&
+        strcmp(argv[1], "60") && strcmp(argv[1], "120"))
+        return backend_error(2, "duration", "Durata Non disturbare non valida");
+    if (backend_dry_run()) {
+        g_print("DRYRUN\tnotifications\t%s\n", argv[0]);
+        return 0;
+    }
+    g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+    const char *method = !strcmp(argv[0], "snapshot") ? "Snapshot" :
+        !strcmp(argv[0], "history") ? "History" :
+        !strcmp(argv[0], "history-clear") ? "ClearArchive" :
+        !strcmp(argv[0], "toggle") ? "ToggleDnd" :
+        !strcmp(argv[0], "snooze") ? "Snooze" :
+        !strcmp(argv[0], "resume") ? "SetDnd" :
+        !strcmp(argv[0], "open") ? "SetVisibility" : "CloseAllNotifications";
+    GVariant *params = !strcmp(argv[0], "snooze") ? g_variant_new("(u)", (guint)g_ascii_strtoull(argv[1], NULL, 10)) :
+        !strcmp(argv[0], "resume") ? g_variant_new("(b)", FALSE) :
+        !strcmp(argv[0], "open") ? g_variant_new("(b)", TRUE) : NULL;
+    g_autoptr(GVariant) result = bus ? g_dbus_connection_call_sync(bus,
+        "org.anto426.Bar", "/org/anto426/Bar", "org.anto426.Bar", method,
+        params, NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 2000, NULL, NULL) : NULL;
+    if (result) {
+        if (!strcmp(argv[0], "toggle")) {
+            gboolean enabled; g_variant_get(result, "(b)", &enabled);
+            puts(enabled ? "true" : "false");
+        } else if (!strcmp(argv[0], "history") || !strcmp(argv[0], "snapshot")) {
+            const char *json; g_variant_get(result, "(&s)", &json);
+            if (!strcmp(argv[0], "history")) puts(json);
+            else {
+                json_object *snapshot = json_tokener_parse(json), *dnd = NULL, *count = NULL;
+                if (snapshot) {
+                    json_object_object_get_ex(snapshot, "dnd", &dnd);
+                    json_object_object_get_ex(snapshot, "count", &count);
+                    g_print("%s\t%u\n", json_object_get_boolean(dnd) ? "true" : "false", (guint)json_object_get_int64(count));
+                    json_object_put(snapshot);
+                }
+            }
+        }
+        return 0;
+    }
+    if (!strcmp(argv[0], "open") || !strcmp(argv[0], "clear")) {
+        const char *args[] = {!strcmp(argv[0], "open") ? "-op" : "-C", "-sw", NULL};
+        BackendCommand fallback = backend_run_program("ANTO_MENU_SWAYNC_CLIENT", "swaync-client", args);
+        int status = fallback.status; backend_command_clear(&fallback); return status;
+    }
+    if (g_strcmp0(argv[0], "snapshot") != 0) {
+        if (!strcmp(argv[0], "snooze") &&
+            strcmp(argv[1], "15") && strcmp(argv[1], "30") &&
+            strcmp(argv[1], "60") && strcmp(argv[1], "120"))
+            return backend_error(2, "duration", "Durata Non disturbare non valida");
+        if (backend_dry_run()) {
+            g_print("DRYRUN\tnotifications\t%s\n", argv[0]);
+            return 0;
+        }
+        g_autofree char *path = g_build_filename(g_get_home_dir(), ".local", "libexec", "anto426", "anto-notifications", NULL);
+        const char *program = backend_program("ANTO_MENU_NOTIFICATIONS", path);
+        const char *args[] = {program, argv[0], argc > 1 ? argv[1] : NULL, NULL};
+        return backend_command_forward(args, NULL);
+    }
     const char *dnd_args[] = {"-D", "-sw", NULL};
     const char *count_args[] = {"-c", "-sw", NULL};
     BackendCommand dnd = backend_run_program("ANTO_MENU_SWAYNC_CLIENT", "swaync-client", dnd_args);
@@ -60,4 +119,10 @@ static const BackendOperation operations[] = {{"snapshot", 0, 0, FALSE}};
 const BackendService anto_service_keyboard = {"keyboard", operations, G_N_ELEMENTS(operations), keyboard};
 const BackendService anto_service_floating = {"floating", operations, G_N_ELEMENTS(operations), floating};
 const BackendService anto_service_background = {"background", operations, G_N_ELEMENTS(operations), background};
-const BackendService anto_service_notifications = {"notifications", operations, G_N_ELEMENTS(operations), notifications};
+static const BackendOperation notification_operations[] = {
+    {"snapshot", 0, 0, FALSE}, {"history", 0, 0, FALSE},
+    {"history-clear", 0, 0, TRUE}, {"snooze", 1, 1, TRUE},
+    {"resume", 0, 0, TRUE}, {"toggle", 0, 0, TRUE},
+    {"open", 0, 0, TRUE}, {"clear", 0, 0, TRUE},
+};
+const BackendService anto_service_notifications = {"notifications", notification_operations, G_N_ELEMENTS(notification_operations), notifications};

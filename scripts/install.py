@@ -128,6 +128,7 @@ def main():
             static_tree(source, CONFIG / source.name, mutable)
     install_terminal_material()
     static_tree(ROOT / ".config/hypr", CONFIG / "hypr")
+    link(ROOT / "scripts/hyprctl-compat.py", LOCAL / "bin/hyprctl")
     static_tree(ROOT / ".config/systemd/user", CONFIG / "systemd/user")
     support = CONFIG / "anto426"
     support.mkdir(parents=True, exist_ok=True)
