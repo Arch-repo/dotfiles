@@ -11,11 +11,11 @@ hg.config({
         force_live_resample = false },
 })
 hg.preset("anto-desktop", {
-    inherits = "clear", blur_strength = 0.65, blur_iterations = 2,
-    refraction_strength = 0.55, chromatic_aberration = 0.08,
-    fresnel_strength = 0.25, specular_strength = 0.24,
-    lens_distortion = 0.12, edge_thickness = 0.035, glass_opacity = 0.95,
-    dark = { brightness = 0.9, contrast = 1.0, adaptive_dim = 0.4, tint_color = 0x080c1224 },
+    inherits = "clear", blur_strength = 2.0, blur_iterations = 4,
+    refraction_strength = 0.35, chromatic_aberration = 0.06,
+    fresnel_strength = 0.22, specular_strength = 0.20,
+    lens_distortion = 0.06, edge_thickness = 0.025, glass_opacity = 0.96,
+    dark = { brightness = 0.85, contrast = 1.0, adaptive_dim = 0.45, tint_color = 0x080c1232 },
 })
 hg.preset("anto-compact", {
     inherits = "anto-desktop", refraction_strength = 0.3, lens_distortion = 0.04,

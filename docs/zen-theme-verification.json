@@ -10,8 +10,8 @@
     "notification": "#3b3546",
     "linuxTransparency": true,
     "transparentBrowser": true,
-    "backgroundResponse": 34.92,
-    "glassDraws": 60,
+    "backgroundResponse": 29.67,
+    "glassDraws": 69,
     "liveSamples": 2
   },
   "popup": {
